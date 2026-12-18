@@ -617,20 +617,6 @@ export default function App() {
     setIsInstallingUpdate(true);
     setUpdateProgressPct(0);
 
-    // Simulación interactiva solo para vista previa en modo dev
-    if ((pendingUpdate as Update & { __isPreview?: boolean }).__isPreview) {
-      for (let pct = 10; pct <= 100; pct += 15) {
-        await new Promise((r) => setTimeout(r, 180));
-        setUpdateProgressPct(Math.min(100, pct));
-      }
-      await new Promise((r) => setTimeout(r, 400));
-      setIsInstallingUpdate(false);
-      setUpdateProgressPct(null);
-      setPendingUpdate(null);
-      showToast("Vista previa completada (en producción se reinicia el launcher)");
-      return;
-    }
-
     try {
       let downloaded = 0;
       let total = 0;
@@ -655,26 +641,6 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (import.meta.env.DEV) {
-      const previewTimer = setTimeout(() => {
-        setPendingUpdate({
-          available: true,
-          currentVersion: "0.1.0",
-          version: "0.2.0",
-          date: new Date().toISOString(),
-          body: "• Selector rápido de idioma (LAT / CAS / ENG)\n• Nuevo diseño de inicio de sesión\n• Animación al iniciar descarga",
-          rawJson: {},
-          rid: 0,
-          download: async () => {},
-          install: async () => {},
-          downloadAndInstall: async () => {},
-          close: async () => {},
-          __isPreview: true,
-        } as unknown as Update);
-      }, 600);
-      return () => clearTimeout(previewTimer);
-    }
-
     const timer = setTimeout(() => {
       runUpdateCheck(true);
     }, 2500);
