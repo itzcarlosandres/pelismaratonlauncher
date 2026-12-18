@@ -138,6 +138,7 @@ export default function App() {
   const [deviceSecondsLeft, setDeviceSecondsLeft] = useState(0);
   const [devicesList, setDevicesList] = useState<LauncherDeviceItem[]>([]);
   const [deviceSlots, setDeviceSlots] = useState<{ used: number; limit: number } | null>(null);
+  const [deviceHostName, setDeviceHostName] = useState("PelisMaraton-PC");
   const [startingTorrentId, setStartingTorrentId] = useState<number | null>(null);
   const [startedTorrentId, setStartedTorrentId] = useState<number | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
@@ -677,7 +678,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
 
-  const startBrowserDeviceFlow = async () => {
+  const prepareBrowserDeviceCode = async (openBrowser = false) => {
     if (deviceCodeLoading) return;
     setLoginError(null);
     setDeviceCodeLoading(true);
@@ -687,10 +688,13 @@ export default function App() {
         platform: "windows",
         app_version: "0.1.0",
       }));
+      setDeviceHostName(info.device_name);
       const res = await api.createDeviceCode(info);
       setDeviceCodeData(res);
       setDeviceSecondsLeft(res.expires_in);
-      await invoke("open_external_target", { target: res.verification_url }).catch(() => {});
+      if (openBrowser) {
+        await invoke("open_external_target", { target: res.verification_url }).catch(() => {});
+      }
     } catch (err) {
       setLoginError(err instanceof Error ? err.message : "No se pudo generar el código de vinculación");
     } finally {
@@ -704,7 +708,10 @@ export default function App() {
       setDeviceSecondsLeft(0);
       return;
     }
-  }, [loginOpen]);
+    if (loginMode === "browser" && !deviceCodeData) {
+      prepareBrowserDeviceCode(false);
+    }
+  }, [loginOpen, loginMode]);
 
   useEffect(() => {
     if (!loginOpen || loginMode !== "browser" || !deviceCodeData) return;
@@ -2803,222 +2810,330 @@ export default function App() {
         </main>
       </div>
 
-      {/* Modal Login */}
+      {/* Pantalla completa de inicio de sesión estilo cinema */}
       {loginOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#04060a]/80 p-4 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setLoginOpen(false);
-          }}
-        >
-          <form
-            onSubmit={handleLogin}
-            className="relative w-full max-w-[400px] overflow-hidden rounded-2xl border border-white/[0.1] bg-[#111620] p-7 shadow-[0_24px_64px_-12px_rgba(0,0,0,0.85)]"
-          >
-            <button
-              type="button"
-              onClick={() => setLoginOpen(false)}
-              aria-label="Cerrar"
-              className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg text-[#a3aebf] transition hover:bg-white/[0.06] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
-            >
-              <X className="h-4 w-4" />
-            </button>
+        <div className="fixed inset-0 z-50 grid bg-[#080b11] lg:grid-cols-[1.05fr_1fr]">
+          {/* Mitad izquierda: Muro de pósteres + marca */}
+          <div className="relative hidden overflow-hidden bg-[#06080d] lg:flex lg:flex-col lg:justify-end lg:p-10">
+            <div className="pointer-events-none absolute -inset-10 grid -rotate-6 scale-110 grid-cols-4 gap-3.5 opacity-45">
+              {[
+                ...(homeData?.trending ?? []),
+                ...(homeData?.latest_movies ?? []),
+                ...(homeData?.latest_series ?? []),
+              ]
+                .slice(0, 16)
+                .map((posterItem, idx) => (
+                  <div
+                    key={`login-wall-${posterItem.type}-${posterItem.id}-${idx}`}
+                    className="aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-[#111620] shadow-2xl"
+                  >
+                    <img
+                      src={posterItem.poster_url}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ))}
+            </div>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#080b11]/30 via-[#080b11]/75 to-[#080b11]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080b11] via-[#080b11]/55 to-transparent" />
 
-            <div className="mb-6 flex items-center gap-3.5 pr-8">
+            <div className="relative z-10 max-w-md space-y-4">
               {homeData?.brand?.brand_mode === "image" && homeData.brand.logo_url ? (
                 <img
                   src={homeData.brand.logo_url}
-                  alt={homeData.brand.name || "PelisMaratón"}
-                  className="h-11 w-11 shrink-0 rounded-xl border border-white/10 bg-[#080b11] object-contain p-1.5"
+                  alt={homeData.brand.logo_alt || "PelisMaratón"}
+                  className="h-11 max-w-[220px] object-contain"
                 />
               ) : (
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-400/25 bg-indigo-500/15 text-indigo-300">
-                  <Film className="h-5 w-5" />
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/35">
+                    <Film className="h-5 w-5" />
+                  </div>
+                  <span className="text-2xl font-extrabold tracking-tight text-white">
+                    {homeData?.brand?.brand_text || "PELISMARATÓN"}
+                  </span>
                 </div>
               )}
-              <div>
-                <h3 className="text-lg font-bold tracking-tight text-[#f3f4f8]">
-                  {loginMode === "browser" ? "Inicia sesión con tu navegador" : "Iniciar sesión"}
-                </h3>
-                <p className="mt-0.5 text-xs text-[#a3aebf]">
-                  {loginMode === "browser"
-                    ? "Tu contraseña nunca pasa por esta aplicación."
-                    : "Sincroniza tu biblioteca, pedidos y descargas."}
-                </p>
+
+              <h2 className="text-[26px] font-extrabold leading-[1.2] tracking-tight text-white">
+                Todo el cine y series, en un solo lugar.
+                <span className="block text-[#a3aebf]">
+                  Descargas P2P rápidas y biblioteca sincronizada.
+                </span>
+              </h2>
+
+              <p className="text-xs font-medium text-[#64748b]">
+                Catálogo en vivo · Descargas integradas P2P · Notificaciones de estrenos
+              </p>
+            </div>
+          </div>
+
+          {/* Mitad derecha: Panel de vinculación */}
+          <div className="relative flex flex-col justify-between bg-[#080b11] p-6">
+            {/* Barra superior arrastrable */}
+            <div
+              data-tauri-drag-region
+              className="flex items-center justify-between"
+            >
+              <button
+                type="button"
+                onClick={() => setLoginOpen(false)}
+                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#a3aebf] transition hover:bg-white/[0.06] hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" />
+                <span>Atrás</span>
+              </button>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => getCurrentWindow().minimize()}
+                  className="rounded-lg p-1.5 text-[#a3aebf] transition hover:bg-white/10 hover:text-white"
+                  title="Minimizar"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => getCurrentWindow().toggleMaximize()}
+                  className="rounded-lg p-1.5 text-[#a3aebf] transition hover:bg-white/10 hover:text-white"
+                  title="Maximizar"
+                >
+                  <Square className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLoginOpen(false)}
+                  className="rounded-lg p-1.5 text-[#a3aebf] transition hover:bg-rose-500/20 hover:text-rose-300"
+                  title="Cerrar"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
 
-            {loginError && (
-              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-                <span>{loginError}</span>
-              </div>
-            )}
+            {/* Tarjeta central */}
+            <div className="mx-auto w-full max-w-[420px]">
+              <form
+                onSubmit={handleLogin}
+                className="rounded-2xl border border-white/[0.09] bg-[#111620] p-7 shadow-[0_28px_72px_-16px_rgba(0,0,0,0.85)]"
+              >
+                <h3 className="text-[22px] font-extrabold leading-tight tracking-tight text-[#f3f4f8]">
+                  {loginMode === "browser" ? "Inicia sesión con tu navegador" : "Iniciar sesión"}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#a3aebf]">
+                  {loginMode === "browser" ? (
+                    <>
+                      Introduce este código en{" "}
+                      <strong className="font-semibold text-[#f3f4f8]">
+                        {getBaseUrl().replace(/^https?:\/\//, "")}/vincular
+                      </strong>{" "}
+                      para vincular este PC a tu cuenta.
+                    </>
+                  ) : (
+                    "Sincroniza tu biblioteca, pedidos y descargas."
+                  )}
+                </p>
 
-            {loginMode === "browser" ? (
-              <div className="space-y-4">
-                {!deviceCodeData ? (
-                  <>
-                    <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 text-xs leading-relaxed text-[#a3aebf]">
-                      Se abrirá un código corto en tu navegador. Apruébalo allí y el launcher iniciará sesión automáticamente.
+                {loginError && (
+                  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                    <span>{loginError}</span>
+                  </div>
+                )}
+
+                {loginMode === "browser" ? (
+                  <div className="mt-5 space-y-4">
+                    {deviceCodeData ? (
+                      <>
+                        <div className="flex items-center justify-between gap-1 font-mono text-lg font-extrabold text-white">
+                          {deviceCodeData.user_code.replace("-", "").split("").map((ch, idx) => (
+                            <span key={idx} className="contents">
+                              {idx === 4 && <span className="px-0.5 text-[#64748b]">—</span>}
+                              <span className="flex h-11 w-9 items-center justify-center rounded-xl border border-white/15 bg-[#080b11] shadow-inner">
+                                {ch}
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="h-[2px] w-full overflow-hidden rounded-full bg-white/10">
+                          <div
+                            className="h-full bg-indigo-500 transition-all duration-1000"
+                            style={{ width: `${Math.min(100, Math.round((deviceSecondsLeft / 600) * 100))}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-[11px] text-[#a3aebf]">
+                          <span className="inline-flex items-center gap-1.5 text-indigo-300">
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                            Esperando a tu navegador
+                          </span>
+                          <span className="tabular-nums">
+                            El código caduca en{" "}
+                            <strong className="text-white">
+                              {Math.floor(deviceSecondsLeft / 60)}:{String(deviceSecondsLeft % 60).padStart(2, "0")}
+                            </strong>
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-[1.35fr_1fr] gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => invoke("open_external_target", { target: deviceCodeData.verification_url })}
+                            className="flex items-center justify-center gap-2 rounded-xl bg-indigo-500 px-3.5 py-2.5 text-left text-white shadow-[0_10px_28px_-6px_rgba(99,102,241,0.55)] transition hover:bg-indigo-400"
+                          >
+                            <ExternalLink className="h-4 w-4 shrink-0" />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold leading-tight">Abrir navegador</div>
+                              <div className="truncate text-[10px] opacity-80">
+                                {getBaseUrl().replace(/^https?:\/\//, "")}/vincular
+                              </div>
+                            </div>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await navigator.clipboard.writeText(deviceCodeData.user_code);
+                              showToast("Código copiado al portapapeles");
+                            }}
+                            className="flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#080b11] px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.06]"
+                          >
+                            <Copy className="h-3.5 w-3.5" />
+                            Copiar código
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-[#080b11] py-7">
+                        <Loader2 className="h-5 w-5 animate-spin text-indigo-400" />
+                        <p className="text-xs text-[#a3aebf]">Generando código de vinculación...</p>
+                        {loginError && (
+                          <button
+                            type="button"
+                            onClick={() => prepareBrowserDeviceCode(false)}
+                            className="rounded-lg bg-indigo-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-400"
+                          >
+                            Reintentar
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="space-y-2 border-t border-white/[0.07] pt-4 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => setLoginOpen(false)}
+                        className="inline-flex items-center gap-1.5 font-semibold text-slate-200 transition hover:text-white"
+                      >
+                        <span>Explorar sin iniciar sesión</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                      <div className="flex items-center justify-between gap-2 text-[#64748b]">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Lock className="h-3 w-3" />
+                          Tu contraseña nunca pasa por esta aplicación.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLoginError(null);
+                            setLoginMode("password");
+                          }}
+                          className="shrink-0 font-semibold text-indigo-400 hover:text-indigo-300"
+                        >
+                          Usar correo
+                        </button>
+                      </div>
                     </div>
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-4">
+                    <div>
+                      <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                        Correo electrónico
+                      </label>
+                      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080b11] px-3.5 py-2.5 transition focus-within:border-indigo-400/70 focus-within:ring-2 focus-within:ring-indigo-500/20">
+                        <Mail className="h-4 w-4 shrink-0 text-[#a3aebf]" />
+                        <input
+                          type="email"
+                          required
+                          autoFocus
+                          value={loginEmail}
+                          onChange={(e) => setLoginEmail(e.target.value)}
+                          placeholder="tu@correo.com"
+                          className="w-full bg-transparent text-[13px] text-[#f3f4f8] placeholder-[#64748b] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                        Contraseña
+                      </label>
+                      <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080b11] px-3.5 py-2.5 transition focus-within:border-indigo-400/70 focus-within:ring-2 focus-within:ring-indigo-500/20">
+                        <Lock className="h-4 w-4 shrink-0 text-[#a3aebf]" />
+                        <input
+                          type={showLoginPass ? "text" : "password"}
+                          required
+                          value={loginPass}
+                          onChange={(e) => setLoginPass(e.target.value)}
+                          placeholder="••••••••"
+                          className="w-full bg-transparent text-[13px] text-[#f3f4f8] placeholder-[#64748b] focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowLoginPass((v) => !v)}
+                          aria-label={showLoginPass ? "Ocultar contraseña" : "Mostrar contraseña"}
+                          className="text-[#a3aebf] transition hover:text-white"
+                        >
+                          {showLoginPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                    </div>
+
                     <button
-                      type="button"
-                      onClick={startBrowserDeviceFlow}
-                      disabled={deviceCodeLoading}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-6px_rgba(99,102,241,0.55)] transition hover:bg-indigo-400 disabled:opacity-60"
+                      type="submit"
+                      disabled={isLoggingIn}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-6px_rgba(99,102,241,0.55)] transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {deviceCodeLoading ? (
+                      {isLoggingIn ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Generando código...
+                          Iniciando sesión...
                         </>
                       ) : (
                         <>
-                          <ExternalLink className="h-4 w-4" />
-                          Conectar con PelisMaratón
+                          Entrar a PelisMaratón
+                          <ArrowRight className="h-4 w-4" />
                         </>
                       )}
                     </button>
-                  </>
-                ) : (
-                  <>
-                    <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 text-center">
-                      <p className="text-[11px] text-[#a3aebf]">
-                        Introduce o confirma este código en <strong className="text-white">{getBaseUrl().replace(/^https?:\/\//, "")}/vincular</strong>
-                      </p>
-                      <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-lg font-extrabold text-white">
-                        {deviceCodeData.user_code.replace("-", "").split("").map((ch, idx) => (
-                          <span key={idx} className="contents">
-                            {idx === 4 && <span className="px-0.5 text-slate-500">-</span>}
-                            <span className="flex h-9 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#111620]">
-                              {ch}
-                            </span>
-                          </span>
-                        ))}
-                      </div>
-                      <div className="mt-3 flex items-center justify-between text-[11px] text-[#a3aebf]">
-                        <span className="inline-flex items-center gap-1.5 text-indigo-300">
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                          Esperando a tu navegador...
-                        </span>
-                        <span className="tabular-nums">
-                          Caduca en {Math.floor(deviceSecondsLeft / 60)}:{String(deviceSecondsLeft % 60).padStart(2, "0")}
-                        </span>
-                      </div>
-                    </div>
 
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => invoke("open_external_target", { target: deviceCodeData.verification_url })}
-                        className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-500 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-400"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Abrir navegador
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(deviceCodeData.user_code);
-                          showToast("Código copiado al portapapeles");
-                        }}
-                        className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#080b11] py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.06]"
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                        Copiar código
-                      </button>
-                    </div>
-                  </>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLoginError(null);
+                        setLoginMode("browser");
+                      }}
+                      className="w-full pt-1 text-center text-[11px] font-medium text-[#a3aebf] transition hover:text-white"
+                    >
+                      Volver a vincular con el navegador
+                    </button>
+                  </div>
                 )}
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLoginError(null);
-                    setLoginMode("password");
-                  }}
-                  className="w-full pt-1 text-center text-[11px] font-medium text-[#a3aebf] transition hover:text-white"
-                >
-                  ¿Prefieres usar correo y contraseña?
-                </button>
-              </div>
-            ) : (
-            <div className="space-y-4">
-              <div>
-                <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
-                  Correo electrónico
-                </label>
-                <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080b11] px-3.5 py-2.5 transition focus-within:border-indigo-400/70 focus-within:ring-2 focus-within:ring-indigo-500/20">
-                  <Mail className="h-4 w-4 shrink-0 text-[#a3aebf]" />
-                  <input
-                    type="email"
-                    required
-                    autoFocus
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    placeholder="tu@correo.com"
-                    className="w-full bg-transparent text-[13px] text-[#f3f4f8] placeholder-[#64748b] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
-                  Contraseña
-                </label>
-                <div className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#080b11] px-3.5 py-2.5 transition focus-within:border-indigo-400/70 focus-within:ring-2 focus-within:ring-indigo-500/20">
-                  <Lock className="h-4 w-4 shrink-0 text-[#a3aebf]" />
-                  <input
-                    type={showLoginPass ? "text" : "password"}
-                    required
-                    value={loginPass}
-                    onChange={(e) => setLoginPass(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-transparent text-[13px] text-[#f3f4f8] placeholder-[#64748b] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowLoginPass((v) => !v)}
-                    aria-label={showLoginPass ? "Ocultar contraseña" : "Mostrar contraseña"}
-                    className="text-[#a3aebf] transition hover:text-white"
-                  >
-                    {showLoginPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-6px_rgba(99,102,241,0.55)] transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isLoggingIn ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Iniciando sesión...
-                  </>
-                ) : (
-                  <>
-                    Entrar a PelisMaratón
-                    <ArrowRight className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setLoginError(null);
-                  setLoginMode("browser");
-                }}
-                className="w-full pt-1 text-center text-[11px] font-medium text-[#a3aebf] transition hover:text-white"
-              >
-                Volver a vincular con el navegador
-              </button>
+              </form>
             </div>
-            )}
-          </form>
+
+            {/* Pie del panel */}
+            <div className="mx-auto flex w-full max-w-[420px] items-center justify-between text-[11px] text-[#64748b]">
+              <span className="inline-flex items-center gap-1.5">
+                <Monitor className="h-3.5 w-3.5" />
+                Aparece en tu navegador como <strong className="text-[#a3aebf]">{deviceHostName}</strong>
+              </span>
+            </div>
+          </div>
         </div>
       )}
 
