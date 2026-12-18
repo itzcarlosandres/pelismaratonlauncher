@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PelisMaraton",
+  "version": "0.1.0",
+  "identifier": "cv.pelismaraton.launcher",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "PelisMaratón",
+        "width": 1320,
+        "height": 820,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "decorations": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE4NDVFNTMwNTA0NzE0QkQKUldTOUZFZFFNT1ZGR0lqQkpTRXVKbUVkTnliRFhPQS9WcEpOV2dLaWQyelhsMHFjbnExbmh5Q2gK",
+      "endpoints": [
+        "https://github.com/itzcarlosandres/pelismaratonlauncher/releases/latest/download/latest.json"
+      ]
+    }
+  }
+}

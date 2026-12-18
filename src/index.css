@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --cinema-bg: #080b11;
+  --cinema-surface: #111620;
+  --cinema-sidebar: #0c1018;
+  --cinema-text: #f3f4f8;
+  --cinema-muted: #a3aebf;
+  --cinema-line: rgba(255, 255, 255, 0.08);
+  --cinema-accent: #dedaff;
+  --cinema-primary: #6366f1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background-color: var(--cinema-bg);
+  color: var(--cinema-text);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  user-select: none;
+  overflow: hidden;
+}
+
+::selection {
+  color: #18132f;
+  background: var(--cinema-accent);
+}
+
+/* Scrollbar estilo launcher */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
