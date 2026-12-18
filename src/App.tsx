@@ -598,6 +598,21 @@ export default function App() {
     if (!pendingUpdate || isInstallingUpdate) return;
     setIsInstallingUpdate(true);
     setUpdateProgressPct(0);
+
+    // Simulación interactiva solo para vista previa en modo dev
+    if ((pendingUpdate as Update & { __isPreview?: boolean }).__isPreview) {
+      for (let pct = 10; pct <= 100; pct += 15) {
+        await new Promise((r) => setTimeout(r, 180));
+        setUpdateProgressPct(Math.min(100, pct));
+      }
+      await new Promise((r) => setTimeout(r, 400));
+      setIsInstallingUpdate(false);
+      setUpdateProgressPct(null);
+      setPendingUpdate(null);
+      showToast("Vista previa completada (en producción se reinicia el launcher)");
+      return;
+    }
+
     try {
       let downloaded = 0;
       let total = 0;
@@ -622,6 +637,26 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (import.meta.env.DEV) {
+      const previewTimer = setTimeout(() => {
+        setPendingUpdate({
+          available: true,
+          currentVersion: "0.1.0",
+          version: "0.2.0",
+          date: new Date().toISOString(),
+          body: "• Selector rápido de idioma (LAT / CAS / ENG)\n• Nuevo diseño de inicio de sesión\n• Animación al iniciar descarga",
+          rawJson: {},
+          rid: 0,
+          download: async () => {},
+          install: async () => {},
+          downloadAndInstall: async () => {},
+          close: async () => {},
+          __isPreview: true,
+        } as unknown as Update);
+      }, 600);
+      return () => clearTimeout(previewTimer);
+    }
+
     const timer = setTimeout(() => {
       runUpdateCheck(true);
     }, 2500);
@@ -2871,65 +2906,83 @@ export default function App() {
 
       {/* Banner de actualización disponible */}
       {pendingUpdate && (
-        <div className="fixed bottom-5 right-5 z-[60] w-80 rounded-2xl border border-indigo-400/35 bg-[#111620] p-4 shadow-[0_20px_50px_-10px_rgba(0,0,0,0.85)]">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300">
-                <Download className="h-4 w-4" />
+        <div className="fixed bottom-5 right-5 z-[60] w-[340px] overflow-hidden rounded-2xl border border-indigo-400/40 bg-[#111620] shadow-[0_24px_60px_-12px_rgba(99,102,241,0.45),0_12px_32px_-8px_rgba(0,0,0,0.85)]">
+          <div className="h-1 w-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-emerald-400" />
+          <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-fuchsia-500/15 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-10 -left-10 h-32 w-32 rounded-full bg-indigo-500/20 blur-2xl" />
+
+          <div className="relative p-4">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-white shadow-lg shadow-indigo-500/35">
+                  <Sparkles className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <p className="text-[13px] font-extrabold tracking-tight text-white">
+                      Nueva actualización
+                    </p>
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />
+                      v{pendingUpdate.version}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                    Lista para instalar en 1 clic
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-bold text-white">
-                  Actualización v{pendingUpdate.version}
-                </p>
-                <p className="text-[11px] text-[#a3aebf]">
-                  Nueva versión lista para instalar
-                </p>
-              </div>
+              {!isInstallingUpdate && (
+                <button
+                  type="button"
+                  onClick={() => setPendingUpdate(null)}
+                  className="rounded-lg p-1 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
             </div>
-            {!isInstallingUpdate && (
-              <button
-                type="button"
-                onClick={() => setPendingUpdate(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+
+            {pendingUpdate.body && (
+              <div className="mt-3 whitespace-pre-line rounded-xl border border-indigo-400/15 bg-[#080b11]/90 px-3 py-2.5 text-[11px] leading-relaxed text-slate-200">
+                {pendingUpdate.body}
+              </div>
             )}
+
+            {isInstallingUpdate && updateProgressPct !== null && (
+              <div className="mt-3">
+                <div className="mb-1.5 flex justify-between text-[10px] font-semibold text-emerald-300 tabular-nums">
+                  <span>Descargando actualización...</span>
+                  <span>{updateProgressPct}%</span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-fuchsia-500 to-emerald-400 transition-all duration-200"
+                    style={{ width: `${updateProgressPct}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={installPendingUpdate}
+              disabled={isInstallingUpdate}
+              className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-indigo-500/35 transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60"
+            >
+              {isInstallingUpdate ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Instalando actualización...
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5" />
+                  Actualizar y reiniciar
+                </>
+              )}
+            </button>
           </div>
-          {pendingUpdate.body && (
-            <p className="mt-2.5 line-clamp-3 rounded-lg bg-[#080b11] px-2.5 py-2 text-[11px] text-slate-300">
-              {pendingUpdate.body}
-            </p>
-          )}
-          {isInstallingUpdate && updateProgressPct !== null && (
-            <div className="mt-3">
-              <div className="mb-1 flex justify-between text-[10px] text-indigo-300 tabular-nums">
-                <span>Descargando actualización...</span>
-                <span>{updateProgressPct}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-indigo-500 transition-all"
-                  style={{ width: `${updateProgressPct}%` }}
-                />
-              </div>
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={installPendingUpdate}
-            disabled={isInstallingUpdate}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 py-2 text-xs font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400 disabled:opacity-60"
-          >
-            {isInstallingUpdate ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Instalando...
-              </>
-            ) : (
-              "Actualizar y reiniciar"
-            )}
-          </button>
         </div>
       )}
 
