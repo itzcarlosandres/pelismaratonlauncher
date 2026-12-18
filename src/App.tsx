@@ -1272,11 +1272,15 @@ export default function App() {
       </aside>
 
       {/* Área principal */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Barra superior estilo launcher */}
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {/* Barra superior estilo launcher (transparente sobre el hero en Inicio) */}
         <header
           data-tauri-drag-region
-          className="flex h-14 shrink-0 items-center justify-between border-b border-white/[0.05] bg-[#080b11]/90 px-4"
+          className={`flex h-14 shrink-0 items-center justify-between px-4 transition-colors ${
+            !loadingDetail && !selectedDetail && page === "home" && activeHero
+              ? "absolute inset-x-0 top-0 z-40 bg-gradient-to-b from-[#080b11]/85 via-[#080b11]/40 to-transparent"
+              : "relative z-40 border-b border-white/[0.05] bg-[#080b11]/95"
+          }`}
         >
           <div className="flex items-center gap-1.5">
             <button
@@ -1472,9 +1476,18 @@ export default function App() {
         </header>
 
         {/* Contenido scrollable */}
-        <main ref={mainScrollRef} className="relative flex-1 overflow-y-auto px-6 pb-10 pt-4">
+        <main
+          ref={mainScrollRef}
+          className={`relative flex-1 overflow-y-auto px-6 pb-10 ${
+            !loadingDetail && !selectedDetail && page === "home" && activeHero ? "pt-0" : "pt-4"
+          }`}
+        >
           {pendingNewCount > 0 && (
-            <div className="sticky top-2 z-30 mb-3 flex justify-center pointer-events-none">
+            <div
+              className={`sticky z-30 flex justify-center pointer-events-none ${
+                !loadingDetail && !selectedDetail && page === "home" && activeHero ? "top-16 -mb-10" : "top-2 mb-3"
+              }`}
+            >
               <div className="pointer-events-auto inline-flex items-center gap-3 rounded-full border border-white/15 bg-[#111726]/95 py-1.5 pl-3.5 pr-1.5 shadow-2xl backdrop-blur-md">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
                   <ArrowUp className="h-3.5 w-3.5 text-rose-400" />
@@ -1534,33 +1547,35 @@ export default function App() {
           {!loadingDetail && !selectedDetail && page === "home" && (
             <>
               {loadingHome ? (
-                <div className="h-[340px] animate-pulse rounded-2xl bg-white/[0.04]" />
+                <div className="-mx-6 mb-7 h-[430px] animate-pulse bg-white/[0.04]" />
               ) : (
                 activeHero && (
-                  <section className="relative mb-6 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#111620]">
+                  <section className="relative -mx-6 mb-7 flex min-h-[440px] flex-col justify-end overflow-hidden bg-[#080b11] px-8 pb-8 pt-24">
                     <img
                       src={activeHero.backdrop_url}
                       alt=""
-                      className="absolute inset-0 h-full w-full object-cover opacity-50"
+                      className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#080b11] via-[#080b11]/80 to-transparent" />
-                    <div className="relative z-10 flex flex-col justify-between gap-6 p-7 lg:flex-row lg:items-end">
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#080b11] via-[#080b11]/75 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#080b11] via-[#080b11]/35 to-[#080b11]/55" />
+
+                    <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
                       <div className="max-w-xl">
-                        <span className="inline-block rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-300">
+                        <span className="inline-block text-[11px] font-bold uppercase tracking-[0.16em] text-indigo-300">
                           {activeHero.quality || "DESTACADO"}
                         </span>
-                        <h1 className="mt-2 text-3xl font-extrabold leading-tight text-white">
+                        <h1 className="mt-2 text-4xl font-extrabold leading-[1.06] tracking-tight text-white sm:text-5xl">
                           {activeHero.title}
                         </h1>
-                        <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-300">
+                        <p className="mt-3 line-clamp-2 max-w-lg text-[13px] leading-relaxed text-slate-200/90">
                           {activeHero.synopsis_short}
                         </p>
-                        <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-300">
-                          {activeHero.size && <span>{activeHero.size}</span>}
+                        <div className="mt-3.5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-300">
+                          {activeHero.size && <span className="tabular-nums">{activeHero.size}</span>}
                           {activeHero.year && <span>· {activeHero.year}</span>}
                           {activeHero.rating && (
                             <span className="inline-flex items-center gap-1 text-amber-300">
-                              · <Star className="h-3 w-3 fill-current" /> {activeHero.rating}
+                              · <Star className="h-3.5 w-3.5 fill-current" /> {activeHero.rating}
                             </span>
                           )}
                           {activeHero.genres.slice(0, 3).map((g) => (
@@ -1568,34 +1583,35 @@ export default function App() {
                           ))}
                         </div>
 
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
+                        <div className="mt-6 flex flex-wrap items-center gap-3">
                           <button
                             onClick={() =>
                               user ? openMedia(activeHero) : setLoginOpen(true)
                             }
-                            className="inline-flex items-center gap-2.5 rounded-xl bg-indigo-500 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/25 transition hover:bg-indigo-400"
+                            className="inline-flex items-center gap-3 rounded-xl bg-indigo-500 px-5 py-3 text-left text-white shadow-[0_14px_32px_-8px_rgba(99,102,241,0.65)] transition hover:bg-indigo-400"
                           >
-                            <Download className="h-4 w-4" />
-                            <span>
-                              {user ? "Descargar ahora" : "Inicia sesión para descargar"}
-                            </span>
-                            {activeHero.size && (
-                              <span className="rounded bg-slate-950/15 px-1.5 py-0.5 text-[10px]">
-                                {activeHero.size}
-                              </span>
-                            )}
+                            <Download className="h-4 w-4 shrink-0" />
+                            <div>
+                              <div className="text-xs font-extrabold leading-tight">
+                                {user ? "Descargar" : "Inicia sesión"}
+                              </div>
+                              <div className="text-[10px] font-semibold opacity-85 tabular-nums">
+                                {activeHero.size ? `${activeHero.size} · ` : ""}
+                                {activeHero.quality || "HD"}
+                              </div>
+                            </div>
                           </button>
 
                           <button
                             onClick={() => openMedia(activeHero)}
-                            className="rounded-xl border border-white/15 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                            className="rounded-xl border border-white/15 bg-white/[0.08] px-5 py-3 text-xs font-bold text-white backdrop-blur-md transition hover:bg-white/15"
                           >
                             Ver ficha
                           </button>
 
                           <button
                             onClick={() => toggleFavorite(activeHero)}
-                            className="rounded-xl border border-white/15 bg-white/[0.06] p-2.5 text-slate-200 hover:bg-white/15"
+                            className="rounded-xl border border-white/15 bg-white/[0.08] p-3 text-slate-100 backdrop-blur-md transition hover:bg-white/15"
                             title="Guardar en biblioteca"
                           >
                             <Heart className="h-4 w-4" />
@@ -1603,16 +1619,16 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Miniaturas seleccionables estilo AnkerGames */}
-                      <div className="flex gap-2.5 overflow-x-auto pb-1">
+                      {/* Miniaturas seleccionables full-bleed */}
+                      <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
                         {heroItems.slice(0, 5).map((item, idx) => (
                           <button
                             key={item.id}
                             onClick={() => setHeroIdx(idx)}
-                            className={`relative h-16 w-28 shrink-0 overflow-hidden rounded-xl border-2 transition ${
+                            className={`relative h-16 w-28 shrink-0 overflow-hidden rounded-xl border transition-all ${
                               heroIdx === idx
-                                ? "border-indigo-400 shadow-lg shadow-indigo-500/30"
-                                : "border-white/10 opacity-65 hover:opacity-100"
+                                ? "border-white/90 shadow-xl ring-1 ring-white/40"
+                                : "border-white/15 opacity-60 hover:opacity-100"
                             }`}
                           >
                             <img
@@ -1620,6 +1636,9 @@ export default function App() {
                               alt={item.title}
                               className="h-full w-full object-cover"
                             />
+                            {heroIdx === idx && (
+                              <span className="absolute inset-x-0 bottom-0 h-0.5 bg-white" />
+                            )}
                           </button>
                         ))}
                       </div>
