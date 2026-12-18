@@ -16,6 +16,18 @@ import type {
 
 const BASE_URL_KEY = "pm_launcher_base_url";
 const TOKEN_KEY = "pm_launcher_token";
+const INSTALL_ID_KEY = "pm_launcher_install_id";
+
+export function getInstallId(): string {
+  let id = localStorage.getItem(INSTALL_ID_KEY);
+  if (!id) {
+    id = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `pm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(INSTALL_ID_KEY, id);
+  }
+  return id;
+}
 
 export function getBaseUrl(): string {
   return localStorage.getItem(BASE_URL_KEY) || "https://pelismaraton.cv";
@@ -108,6 +120,17 @@ export const api = {
   devices: () => request<DevicesPayload>("/api/v1/account/devices"),
   revokeDevice: (deviceId: number) =>
     request<{ ok: boolean }>(`/api/v1/account/devices/${deviceId}`, { method: "DELETE" }),
+
+  heartbeat: (payload: {
+    install_id: string;
+    app_version?: string;
+    platform?: string;
+    device_name?: string;
+  }) =>
+    request<{ ok: boolean }>("/api/v1/launcher/heartbeat", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   consumeTorrent: (torrentId: number) =>
     request<{

@@ -56,7 +56,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
-import { api, getBaseUrl, getToken, setBaseUrl, setToken } from "./api";
+import { api, getBaseUrl, getInstallId, getToken, setBaseUrl, setToken } from "./api";
 import type {
   ContentRequestItem,
   DeviceCodeResponse,
@@ -646,6 +646,33 @@ export default function App() {
     }, 2500);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    const sendHeartbeat = async () => {
+      try {
+        const info = await invoke<{ device_name: string; platform: string; app_version: string }>("get_device_info").catch(() => ({
+          device_name: "PelisMaraton-PC",
+          platform: "windows",
+          app_version: "0.1.0",
+        }));
+        await api.heartbeat({
+          install_id: getInstallId(),
+          app_version: info.app_version,
+          platform: info.platform,
+          device_name: info.device_name,
+        });
+      } catch {
+        // Silencioso si no hay red
+      }
+    };
+
+    const initial = setTimeout(sendHeartbeat, 2000);
+    const interval = setInterval(sendHeartbeat, 5 * 60 * 1000);
+    return () => {
+      clearTimeout(initial);
+      clearInterval(interval);
+    };
+  }, [user?.id]);
 
   const prepareBrowserDeviceCode = async (openBrowser = false) => {
     if (deviceCodeLoading) return;
