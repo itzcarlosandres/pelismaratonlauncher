@@ -1073,17 +1073,17 @@ export default function App() {
 
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#080b11] text-slate-100">
-      {/* Sidebar fijo estilo AnkerGames */}
-      <aside className="flex w-[224px] shrink-0 flex-col border-r border-white/[0.06] bg-[#0c1018]">
+      {/* Sidebar fijo */}
+      <aside className="flex w-[236px] shrink-0 flex-col border-r border-white/[0.06] bg-[#0c1018]">
         <div
           data-tauri-drag-region
-          className="flex h-14 items-center gap-2.5 px-4 pt-1"
+          className="flex h-15 shrink-0 items-center gap-2.5 border-b border-white/[0.05] px-4"
         >
           {homeData?.brand?.brand_mode === "image" && homeData.brand.logo_url ? (
             <img
               src={homeData.brand.logo_url}
               alt={homeData.brand.logo_alt || "PelisMaratón"}
-              className="h-8 max-w-[175px] object-contain"
+              className="h-8 max-w-[180px] object-contain"
             />
           ) : (
             <>
@@ -1098,50 +1098,69 @@ export default function App() {
                   <Film className="h-4 w-4" />
                 </div>
               )}
-              <span className="truncate text-[15px] font-extrabold tracking-tight text-white">
+              <span className="truncate text-[15px] font-extrabold tracking-tight text-[#f3f4f8]">
                 {homeData?.brand?.brand_text || "PELISMARATÓN"}
               </span>
             </>
           )}
         </div>
 
-        <nav className="mt-2 flex-1 space-y-1 px-2.5">
-          <SidebarLink
-            icon={<Home className="h-4 w-4" />}
-            label="Inicio"
-            active={page === "home" && !selectedDetail}
-            onClick={() => navigate("home")}
-          />
-          <SidebarLink
-            icon={<Compass className="h-4 w-4" />}
-            label="Explorar"
-            active={page === "explore" && !selectedDetail}
-            onClick={() => navigate("explore")}
-          />
-          <SidebarLink
-            icon={<Library className="h-4 w-4" />}
-            label="Biblioteca"
-            active={page === "library" && !selectedDetail}
-            onClick={() => navigate("library")}
-          />
-          <SidebarLink
-            icon={<Download className="h-4 w-4" />}
-            label="Descargas"
-            badge={downloads.length > 0 ? String(downloads.length) : undefined}
-            active={page === "downloads" && !selectedDetail}
-            onClick={() => navigate("downloads")}
-          />
-          <SidebarLink
-            icon={<Inbox className="h-4 w-4" />}
-            label="Solicitudes"
-            active={page === "requests" && !selectedDetail}
-            onClick={() => navigate("requests")}
-          />
+        <nav className="flex-1 overflow-y-auto px-3 py-4">
+          <div className="space-y-1">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Catálogo
+            </p>
+            <SidebarLink
+              icon={<Home className="h-4 w-4" />}
+              label="Inicio"
+              active={page === "home" && !selectedDetail}
+              onClick={() => navigate("home")}
+            />
+            <SidebarLink
+              icon={<Compass className="h-4 w-4" />}
+              label="Explorar"
+              active={page === "explore" && !selectedDetail}
+              onClick={() => navigate("explore")}
+            />
+          </div>
+
+          <div className="mt-6 space-y-1">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Mi espacio
+            </p>
+            <SidebarLink
+              icon={<Library className="h-4 w-4" />}
+              label="Biblioteca"
+              badge={libraryItems.length > 0 ? String(libraryItems.length) : undefined}
+              active={page === "library" && !selectedDetail}
+              onClick={() => navigate("library")}
+            />
+            <SidebarLink
+              icon={<Download className="h-4 w-4" />}
+              label="Descargas"
+              badge={
+                activeTransfers.length > 0
+                  ? String(activeTransfers.length)
+                  : downloads.length > 0
+                    ? String(downloads.length)
+                    : undefined
+              }
+              badgeLive={activeTransfers.some((t) => t.state === "downloading")}
+              active={page === "downloads" && !selectedDetail}
+              onClick={() => navigate("downloads")}
+            />
+            <SidebarLink
+              icon={<Inbox className="h-4 w-4" />}
+              label="Solicitudes"
+              active={page === "requests" && !selectedDetail}
+              onClick={() => navigate("requests")}
+            />
+          </div>
         </nav>
 
-        <div className="border-t border-white/[0.06] p-3">
+        <div className="space-y-2 border-t border-white/[0.06] bg-[#090c12]/60 p-3">
           {user ? (
-            <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] p-2.5">
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.07] bg-[#111620] p-2.5">
               <button
                 onClick={() => navigate("profile")}
                 className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
@@ -1159,8 +1178,8 @@ export default function App() {
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-white">{user.name}</p>
-                  <p className="truncate text-[11px] text-indigo-400">
+                  <p className="truncate text-xs font-semibold text-[#f3f4f8]">{user.name}</p>
+                  <p className="truncate text-[11px] font-medium text-indigo-300">
                     {user.membership.label}
                     {user.quota.mode === "free_user" && ` · ${user.quota.remaining}/${user.quota.limit} hoy`}
                   </p>
@@ -1169,7 +1188,7 @@ export default function App() {
               <button
                 onClick={handleLogout}
                 title="Cerrar sesión"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white"
+                className="rounded-lg p-1.5 text-[#a3aebf] transition hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -1177,19 +1196,26 @@ export default function App() {
           ) : (
             <button
               onClick={() => setLoginOpen(true)}
-              className="flex w-full items-center gap-2 rounded-xl bg-white/[0.04] px-3 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.08]"
+              className="flex w-full items-center gap-2.5 rounded-xl border border-indigo-400/25 bg-indigo-500/10 px-3 py-2.5 text-xs font-semibold text-[#f3f4f8] transition hover:border-indigo-400/45 hover:bg-indigo-500/20"
             >
-              <LogIn className="h-4 w-4 text-indigo-400" />
-              <span>Iniciar sesión...</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500/25 text-indigo-300">
+                <LogIn className="h-3.5 w-3.5" />
+              </span>
+              <span>Iniciar sesión</span>
             </button>
           )}
 
           <button
             onClick={() => setServerOpen(true)}
-            className="mt-2 flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-[11px] font-medium text-[#a3aebf] transition hover:bg-white/[0.04] hover:text-[#f3f4f8]"
           >
-            <Server className="h-3.5 w-3.5" />
-            <span className="truncate">{getBaseUrl().replace(/^https?:\/\//, "")}</span>
+            <span className="flex min-w-0 items-center gap-2">
+              <Server className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{getBaseUrl().replace(/^https?:\/\//, "")}</span>
+            </span>
+            <span className="ml-2 shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-semibold text-[#a3aebf] tabular-nums">
+              v0.1.0
+            </span>
           </button>
         </div>
       </aside>
@@ -3007,29 +3033,47 @@ function SidebarLink({
   label,
   active,
   badge,
+  badgeLive,
   onClick,
 }: {
   icon: React.ReactNode;
   label: string;
   active: boolean;
   badge?: string;
+  badgeLive?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
-      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold transition ${
+      className={`group relative flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-[12.5px] font-semibold transition-all duration-150 ${
         active
-          ? "bg-white/[0.08] text-white shadow-sm"
-          : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+          ? "border-indigo-400/25 bg-indigo-500/12 text-[#f3f4f8] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+          : "border-transparent text-[#a3aebf] hover:bg-white/[0.04] hover:text-[#f3f4f8]"
       }`}
     >
-      <span className="flex items-center gap-2.5">
-        {icon}
+      {active && (
+        <span className="absolute left-0 top-1/2 h-4 w-1 -translate-y-1/2 rounded-r-full bg-indigo-400" />
+      )}
+      <span className="flex items-center gap-3">
+        <span
+          className={`transition-colors ${
+            active ? "text-indigo-400" : "text-[#a3aebf] group-hover:text-[#f3f4f8]"
+          }`}
+        >
+          {icon}
+        </span>
         <span>{label}</span>
       </span>
       {badge && (
-        <span className="rounded-full bg-indigo-400/20 px-1.5 py-0.5 text-[10px] text-indigo-300">
+        <span
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums ${
+            badgeLive
+              ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/30"
+              : "bg-indigo-500/20 text-indigo-300"
+          }`}
+        >
+          {badgeLive && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" />}
           {badge}
         </span>
       )}
