@@ -2817,9 +2817,9 @@ export default function App() {
           <div className="relative hidden overflow-hidden bg-[#06080d] lg:flex lg:flex-col lg:justify-end lg:p-10">
             <div className="pointer-events-none absolute -inset-10 grid -rotate-6 scale-110 grid-cols-4 gap-3.5 opacity-45">
               {[
-                ...(homeData?.trending ?? []),
-                ...(homeData?.latest_movies ?? []),
-                ...(homeData?.latest_series ?? []),
+                ...(homeData?.popular_movies ?? []),
+                ...(homeData?.recent_movies ?? []),
+                ...(homeData?.recent_series ?? []),
               ]
                 .slice(0, 16)
                 .map((posterItem, idx) => (
@@ -2864,7 +2864,7 @@ export default function App() {
               </h2>
 
               <p className="text-xs font-medium text-[#64748b]">
-                Catálogo en vivo · Descargas integradas P2P · Notificaciones de estrenos
+                {(homeData?.counts?.movies ?? 0) + (homeData?.counts?.series ?? 0)} títulos · Descargas integradas P2P · Notificaciones de estrenos
               </p>
             </div>
           </div>
