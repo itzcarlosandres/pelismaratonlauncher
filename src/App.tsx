@@ -24,6 +24,7 @@ import {
   Compass,
   Copy,
   Download,
+  ExternalLink,
   Eye,
   EyeOff,
   Film,
@@ -38,6 +39,7 @@ import {
   Magnet,
   Mail,
   Minus,
+  Monitor,
   Play,
   RefreshCw,
   Search,
@@ -56,7 +58,9 @@ import {
 import { api, getBaseUrl, getToken, setBaseUrl, setToken } from "./api";
 import type {
   ContentRequestItem,
+  DeviceCodeResponse,
   HomePayload,
+  LauncherDeviceItem,
   LocalDownloadEntry,
   MediaCard,
   MovieDetail,
@@ -128,6 +132,12 @@ export default function App() {
   const [loginError, setLoginError] = useState<string | null>(null);
   const [showLoginPass, setShowLoginPass] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [loginMode, setLoginMode] = useState<"browser" | "password">("browser");
+  const [deviceCodeData, setDeviceCodeData] = useState<DeviceCodeResponse | null>(null);
+  const [deviceCodeLoading, setDeviceCodeLoading] = useState(false);
+  const [deviceSecondsLeft, setDeviceSecondsLeft] = useState(0);
+  const [devicesList, setDevicesList] = useState<LauncherDeviceItem[]>([]);
+  const [deviceSlots, setDeviceSlots] = useState<{ used: number; limit: number } | null>(null);
   const [startingTorrentId, setStartingTorrentId] = useState<number | null>(null);
   const [startedTorrentId, setStartedTorrentId] = useState<number | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
@@ -533,6 +543,10 @@ export default function App() {
     if (page === "profile") {
       api.library().then((res) => setLibraryItems(res.items)).catch(() => {});
       api.me().then((res) => setUser(res.user)).catch(() => {});
+      api.devices().then((res) => {
+        setDevicesList(res.devices);
+        setDeviceSlots({ used: res.slots_used, limit: res.slots_limit });
+      }).catch(() => {});
     }
   }, [page, user]);
 
@@ -662,6 +676,67 @@ export default function App() {
     }, 2500);
     return () => clearTimeout(timer);
   }, []);
+
+  const startBrowserDeviceFlow = async () => {
+    if (deviceCodeLoading) return;
+    setLoginError(null);
+    setDeviceCodeLoading(true);
+    try {
+      const info = await invoke<{ device_name: string; platform: string; app_version: string }>("get_device_info").catch(() => ({
+        device_name: "PelisMaraton-PC",
+        platform: "windows",
+        app_version: "0.1.0",
+      }));
+      const res = await api.createDeviceCode(info);
+      setDeviceCodeData(res);
+      setDeviceSecondsLeft(res.expires_in);
+      await invoke("open_external_target", { target: res.verification_url }).catch(() => {});
+    } catch (err) {
+      setLoginError(err instanceof Error ? err.message : "No se pudo generar el código de vinculación");
+    } finally {
+      setDeviceCodeLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!loginOpen) {
+      setDeviceCodeData(null);
+      setDeviceSecondsLeft(0);
+      return;
+    }
+  }, [loginOpen]);
+
+  useEffect(() => {
+    if (!loginOpen || loginMode !== "browser" || !deviceCodeData) return;
+
+    const countdown = setInterval(() => {
+      setDeviceSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+
+    const poller = setInterval(async () => {
+      try {
+        const res = await api.pollDeviceCode(deviceCodeData.device_code);
+        if (res.status === "approved" && res.token && res.user) {
+          setToken(res.token);
+          setUser(res.user);
+          setDeviceCodeData(null);
+          setLoginOpen(false);
+          showToast(`¡Bienvenido, ${res.user.name}! Dispositivo vinculado`);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "";
+        if (msg.includes("rechazada") || msg.includes("expirado")) {
+          setLoginError(msg);
+          setDeviceCodeData(null);
+        }
+      }
+    }, Math.max(2000, (deviceCodeData.interval || 3) * 1000));
+
+    return () => {
+      clearInterval(countdown);
+      clearInterval(poller);
+    };
+  }, [loginOpen, loginMode, deviceCodeData]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -2313,6 +2388,86 @@ export default function App() {
                     </div>
                   </section>
 
+                  {/* Dispositivos vinculados */}
+                  <section className="rounded-2xl border border-white/[0.07] bg-[#111620] p-5">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-white">Dispositivos vinculados</h3>
+                        <p className="text-[11px] text-[#a3aebf]">
+                          {deviceSlots
+                            ? `${deviceSlots.used} de ${deviceSlots.limit} dispositivos en uso`
+                            : "Gestiona las sesiones activas de tu cuenta"}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          invoke("open_external_target", {
+                            target: `${getBaseUrl()}/mi-cuenta/dispositivos`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Gestionar en la web
+                      </button>
+                    </div>
+
+                    {devicesList.length === 0 ? (
+                      <p className="text-xs text-[#a3aebf]">
+                        No hay dispositivos vinculados por código todavía.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {devicesList.map((dev) => (
+                          <div
+                            key={dev.id}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#080b11] px-3.5 py-2.5"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
+                                <Monitor className="h-4 w-4" />
+                              </div>
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-xs font-bold text-white">{dev.device_name}</p>
+                                  {dev.is_current && (
+                                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                      Este PC
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[10px] text-[#a3aebf]">
+                                  {dev.platform}
+                                  {dev.app_version ? ` · v${dev.app_version}` : ""}
+                                </p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await api.revokeDevice(dev.id);
+                                  setDevicesList((prev) => prev.filter((x) => x.id !== dev.id));
+                                  if (dev.is_current) {
+                                    handleLogout();
+                                  } else {
+                                    showToast(`Sesión cerrada en ${dev.device_name}`);
+                                  }
+                                } catch (err) {
+                                  showToast(err instanceof Error ? err.message : "No se pudo desvincular");
+                                }
+                              }}
+                              className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+                            >
+                              Cerrar sesión
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
                   {/* Cuota diaria y estadísticas */}
                   <div className="grid gap-4 sm:grid-cols-4">
                     <div className="rounded-2xl border border-white/[0.07] bg-[#111620] p-4 sm:col-span-2">
@@ -2683,10 +2838,12 @@ export default function App() {
               )}
               <div>
                 <h3 className="text-lg font-bold tracking-tight text-[#f3f4f8]">
-                  Iniciar sesión
+                  {loginMode === "browser" ? "Inicia sesión con tu navegador" : "Iniciar sesión"}
                 </h3>
                 <p className="mt-0.5 text-xs text-[#a3aebf]">
-                  Sincroniza tu biblioteca, pedidos y descargas.
+                  {loginMode === "browser"
+                    ? "Tu contraseña nunca pasa por esta aplicación."
+                    : "Sincroniza tu biblioteca, pedidos y descargas."}
                 </p>
               </div>
             </div>
@@ -2698,6 +2855,95 @@ export default function App() {
               </div>
             )}
 
+            {loginMode === "browser" ? (
+              <div className="space-y-4">
+                {!deviceCodeData ? (
+                  <>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 text-xs leading-relaxed text-[#a3aebf]">
+                      Se abrirá un código corto en tu navegador. Apruébalo allí y el launcher iniciará sesión automáticamente.
+                    </div>
+                    <button
+                      type="button"
+                      onClick={startBrowserDeviceFlow}
+                      disabled={deviceCodeLoading}
+                      className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_24px_-6px_rgba(99,102,241,0.55)] transition hover:bg-indigo-400 disabled:opacity-60"
+                    >
+                      {deviceCodeLoading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Generando código...
+                        </>
+                      ) : (
+                        <>
+                          <ExternalLink className="h-4 w-4" />
+                          Conectar con PelisMaratón
+                        </>
+                      )}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <div className="rounded-xl border border-white/[0.08] bg-[#080b11] p-4 text-center">
+                      <p className="text-[11px] text-[#a3aebf]">
+                        Introduce o confirma este código en <strong className="text-white">{getBaseUrl().replace(/^https?:\/\//, "")}/vincular</strong>
+                      </p>
+                      <div className="mt-3 flex items-center justify-center gap-1.5 font-mono text-lg font-extrabold text-white">
+                        {deviceCodeData.user_code.replace("-", "").split("").map((ch, idx) => (
+                          <span key={idx} className="contents">
+                            {idx === 4 && <span className="px-0.5 text-slate-500">-</span>}
+                            <span className="flex h-9 w-8 items-center justify-center rounded-lg border border-white/15 bg-[#111620]">
+                              {ch}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-[#a3aebf]">
+                        <span className="inline-flex items-center gap-1.5 text-indigo-300">
+                          <Loader2 className="h-3 w-3 animate-spin" />
+                          Esperando a tu navegador...
+                        </span>
+                        <span className="tabular-nums">
+                          Caduca en {Math.floor(deviceSecondsLeft / 60)}:{String(deviceSecondsLeft % 60).padStart(2, "0")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => invoke("open_external_target", { target: deviceCodeData.verification_url })}
+                        className="flex items-center justify-center gap-1.5 rounded-xl bg-indigo-500 py-2.5 text-xs font-bold text-white transition hover:bg-indigo-400"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Abrir navegador
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await navigator.clipboard.writeText(deviceCodeData.user_code);
+                          showToast("Código copiado al portapapeles");
+                        }}
+                        className="flex items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-[#080b11] py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.06]"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Copiar código
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoginError(null);
+                    setLoginMode("password");
+                  }}
+                  className="w-full pt-1 text-center text-[11px] font-medium text-[#a3aebf] transition hover:text-white"
+                >
+                  ¿Prefieres usar correo y contraseña?
+                </button>
+              </div>
+            ) : (
             <div className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
@@ -2759,7 +3005,19 @@ export default function App() {
                   </>
                 )}
               </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setLoginError(null);
+                  setLoginMode("browser");
+                }}
+                className="w-full pt-1 text-center text-[11px] font-medium text-[#a3aebf] transition hover:text-white"
+              >
+                Volver a vincular con el navegador
+              </button>
             </div>
+            )}
           </form>
         </div>
       )}

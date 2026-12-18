@@ -1,5 +1,8 @@
 import type {
   ContentRequestItem,
+  DeviceCodeResponse,
+  DevicePollResponse,
+  DevicesPayload,
   HomePayload,
   LauncherVersionInfo,
   MediaCard,
@@ -89,6 +92,22 @@ export const api = {
 
   me: () => request<{ user: UserProfile }>("/api/v1/auth/me"),
   logout: () => request<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+
+  createDeviceCode: (payload: { device_name: string; platform: string; app_version: string }) =>
+    request<DeviceCodeResponse>("/api/v1/launcher/device-codes", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  pollDeviceCode: (deviceCode: string) =>
+    request<DevicePollResponse>("/api/v1/launcher/device-codes/poll", {
+      method: "POST",
+      body: JSON.stringify({ device_code: deviceCode }),
+    }),
+
+  devices: () => request<DevicesPayload>("/api/v1/account/devices"),
+  revokeDevice: (deviceId: number) =>
+    request<{ ok: boolean }>(`/api/v1/account/devices/${deviceId}`, { method: "DELETE" }),
 
   consumeTorrent: (torrentId: number) =>
     request<{

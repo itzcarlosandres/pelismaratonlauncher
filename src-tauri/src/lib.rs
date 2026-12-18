@@ -19,6 +19,26 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+#[derive(serde::Serialize)]
+struct DeviceInfoPayload {
+    device_name: String,
+    platform: String,
+    app_version: String,
+}
+
+#[tauri::command]
+fn get_device_info() -> DeviceInfoPayload {
+    let device_name = std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .unwrap_or_else(|_| "PelisMaraton-PC".to_string());
+
+    DeviceInfoPayload {
+        device_name,
+        platform: std::env::consts::OS.to_string(),
+        app_version: env!("CARGO_PKG_VERSION").to_string(),
+    }
+}
+
 #[tauri::command]
 fn set_close_to_tray(enabled: bool) {
     CLOSE_TO_TRAY.store(enabled, Ordering::Relaxed);
@@ -328,7 +348,8 @@ pub fn run() {
             pause_torrent,
             resume_torrent,
             remove_torrent,
-            open_folder_path
+            open_folder_path,
+            get_device_info
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

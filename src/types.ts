@@ -149,6 +149,41 @@ export interface UserProfile {
   };
   membership_expires_at?: string | null;
   quota: QuotaStatus;
+  device_slots?: {
+    used: number;
+    limit: number;
+  };
+}
+
+export interface DeviceCodeResponse {
+  device_code: string;
+  user_code: string;
+  verification_url: string;
+  expires_in: number;
+  interval: number;
+}
+
+export interface LauncherDeviceItem {
+  id: number;
+  device_name: string;
+  platform: string;
+  app_version?: string | null;
+  last_used_at?: string | null;
+  is_current?: boolean;
+}
+
+export interface DevicePollResponse {
+  status: "pending" | "approved" | "declined" | "expired";
+  message?: string;
+  token?: string;
+  user?: UserProfile;
+  device?: LauncherDeviceItem | null;
+}
+
+export interface DevicesPayload {
+  slots_used: number;
+  slots_limit: number;
+  devices: LauncherDeviceItem[];
 }
 
 export interface LocalDownloadEntry {
