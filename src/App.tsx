@@ -44,6 +44,7 @@ import {
   RefreshCw,
   Search,
   Server,
+  Settings,
   ShieldCheck,
   Shuffle,
   Sparkles,
@@ -139,6 +140,8 @@ export default function App() {
   const [devicesList, setDevicesList] = useState<LauncherDeviceItem[]>([]);
   const [deviceSlots, setDeviceSlots] = useState<{ used: number; limit: number } | null>(null);
   const [deviceHostName, setDeviceHostName] = useState("PelisMaraton-PC");
+  const [profileSection, setProfileSection] = useState<"general" | "downloads" | "notifications" | "account" | "about">("account");
+  const [settingsSearch, setSettingsSearch] = useState("");
   const [startingTorrentId, setStartingTorrentId] = useState<number | null>(null);
   const [startedTorrentId, setStartedTorrentId] = useState<number | null>(null);
   const [pendingUpdate, setPendingUpdate] = useState<Update | null>(null);
@@ -2325,486 +2328,620 @@ export default function App() {
           )}
 
           {!loadingDetail && !selectedDetail && page === "profile" && (
-            <div className="mx-auto max-w-4xl space-y-6">
-              {!user ? (
-                <EmptyState
-                  icon={<UserIcon className="h-8 w-8 text-indigo-400" />}
-                  text="Inicia sesión para ver tu perfil, membresía y cuota diaria."
-                  actionLabel="Iniciar sesión"
-                  onAction={() => setLoginOpen(true)}
-                />
-              ) : (
-                <>
-                  {/* Cabecera del perfil */}
-                  <section className="flex flex-col justify-between gap-5 rounded-2xl border border-white/[0.07] bg-[#111620] p-6 sm:flex-row sm:items-center">
-                    <div className="flex items-center gap-4">
-                      {user.avatar_url ? (
-                        <img
-                          src={user.avatar_url}
-                          alt={user.name}
-                          className="h-16 w-16 rounded-full object-cover ring-2 ring-indigo-400/40"
-                        />
-                      ) : (
-                        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-indigo-500/20 text-xl font-extrabold text-indigo-300 ring-2 ring-indigo-400/30">
-                          {user.name.slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-xl font-extrabold text-white">{user.name}</h2>
-                          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-400/15 px-2.5 py-0.5 text-[11px] font-bold text-indigo-300 ring-1 ring-indigo-400/30">
-                            <Sparkles className="h-3 w-3" />
-                            {user.membership.label}
+            <div className="mx-auto grid max-w-5xl gap-8 lg:grid-cols-[230px_minmax(0,1fr)]">
+              {/* Navegación izquierda estilo Ajustes */}
+              <aside className="flex flex-col justify-between gap-6">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#111620] px-3 py-2 focus-within:border-indigo-400/60">
+                    <Search className="h-3.5 w-3.5 shrink-0 text-[#64748b]" />
+                    <input
+                      type="text"
+                      value={settingsSearch}
+                      onChange={(e) => setSettingsSearch(e.target.value)}
+                      placeholder="Buscar en ajustes"
+                      className="w-full bg-transparent text-xs text-white placeholder-[#64748b] focus:outline-none"
+                    />
+                  </div>
+
+                  <nav className="space-y-1">
+                    {[
+                      { id: "general" as const, label: "General", icon: <Settings className="h-4 w-4" />, keywords: "general bandeja servidor" },
+                      { id: "downloads" as const, label: "Descargas", icon: <Download className="h-4 w-4" />, keywords: "descargas carpeta motor p2p cuota" },
+                      { id: "notifications" as const, label: "Notificaciones", icon: <Bell className="h-4 w-4" />, keywords: "notificaciones windows avisos" },
+                    ]
+                      .filter((item) => !settingsSearch.trim() || `${item.label} ${item.keywords}`.toLowerCase().includes(settingsSearch.toLowerCase()))
+                      .map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setProfileSection(item.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                            profileSection === item.id
+                              ? "border border-indigo-400/25 bg-indigo-500/15 text-white"
+                              : "border border-transparent text-[#a3aebf] hover:bg-white/[0.04] hover:text-white"
+                          }`}
+                        >
+                          <span className={profileSection === item.id ? "text-indigo-400" : "text-[#a3aebf]"}>
+                            {item.icon}
                           </span>
-                          {user.is_admin && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                              <ShieldCheck className="h-3 w-3" />
-                              Admin
-                            </span>
-                          )}
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+
+                    <div className="my-2 border-t border-white/[0.06]" />
+
+                    {[
+                      { id: "account" as const, label: "Cuenta y dispositivos", icon: <Monitor className="h-4 w-4" />, keywords: "cuenta perfil membresia dispositivos" },
+                      { id: "about" as const, label: "Acerca de", icon: <Sparkles className="h-4 w-4" />, keywords: "acerca version actualizaciones" },
+                    ]
+                      .filter((item) => !settingsSearch.trim() || `${item.label} ${item.keywords}`.toLowerCase().includes(settingsSearch.toLowerCase()))
+                      .map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setProfileSection(item.id)}
+                          className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                            profileSection === item.id
+                              ? "border border-indigo-400/25 bg-indigo-500/15 text-white"
+                              : "border border-transparent text-[#a3aebf] hover:bg-white/[0.04] hover:text-white"
+                          }`}
+                        >
+                          <span className={profileSection === item.id ? "text-indigo-400" : "text-[#a3aebf]"}>
+                            {item.icon}
+                          </span>
+                          <span>{item.label}</span>
+                        </button>
+                      ))}
+                  </nav>
+                </div>
+
+                <p className="flex items-center gap-1.5 px-2 text-[11px] font-medium text-emerald-400">
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span>Los cambios se guardan automáticamente</span>
+                </p>
+              </aside>
+
+              {/* Contenido derecho */}
+              <div className="min-w-0 space-y-6">
+                {profileSection === "general" && (
+                  <>
+                    <div>
+                      <h2 className="text-2xl font-extrabold tracking-tight text-white">General</h2>
+                      <p className="mt-1 text-xs text-[#a3aebf]">
+                        Comportamiento de cierre, bandeja del sistema y servidor conectado.
+                      </p>
+                    </div>
+
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-[#a3aebf]">Inicio y cierre</p>
+                      <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                        <div className="flex items-center justify-between gap-4 px-5 py-4">
+                          <div>
+                            <p className="text-xs font-bold text-white">Seguir en la bandeja al cerrar</p>
+                            <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                              Mantiene el launcher activo junto al reloj para continuar descargas P2P y recibir estrenos.
+                            </p>
+                          </div>
+                          <ToggleSwitch
+                            checked={closeToTray}
+                            onChange={(next) => {
+                              setCloseToTray(next);
+                              localStorage.setItem("pm_launcher_close_to_tray", next ? "1" : "0");
+                            }}
+                          />
                         </div>
-                        <p className="mt-1 text-xs text-slate-400">{user.email}</p>
-                        {user.membership_expires_at && (
-                          <p className="mt-1 text-[11px] text-slate-400">
-                            Membresía válida hasta:{" "}
-                            <strong className="text-slate-200">
-                              {new Date(user.membership_expires_at).toLocaleDateString()}
-                            </strong>
-                          </p>
-                        )}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() =>
-                          invoke("open_external_target", {
-                            target: `${getBaseUrl()}/mi-cuenta/membresia`,
-                          })
-                        }
-                        className="rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-400"
-                      >
-                        Mejorar membresía
-                      </button>
-                      <button
-                        onClick={handleLogout}
-                        className="rounded-xl border border-white/10 bg-white/[0.05] px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                      >
-                        Cerrar sesión
-                      </button>
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-[#a3aebf]">Conexión</p>
+                      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#111620] px-5 py-4">
+                        <div>
+                          <p className="text-xs font-bold text-white">Web vinculada</p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#a3aebf]">{getBaseUrl()}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setServerOpen(true)}
+                          className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                        >
+                          Cambiar servidor
+                        </button>
+                      </div>
                     </div>
-                  </section>
+                  </>
+                )}
 
-                  {/* Dispositivos vinculados */}
-                  <section className="rounded-2xl border border-white/[0.07] bg-[#111620] p-5">
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                {profileSection === "downloads" && (
+                  <>
+                    <div>
+                      <h2 className="text-2xl font-extrabold tracking-tight text-white">Descargas</h2>
+                      <p className="mt-1 text-xs text-[#a3aebf]">
+                        Configura el motor torrent, la carpeta de destino y revisa tu cuota diaria.
+                      </p>
+                    </div>
+
+                    <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                        <div>
+                          <p className="text-xs font-bold text-white">Motor de descargas</p>
+                          <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                            Descarga directamente dentro del launcher o envía el enlace a tu cliente externo.
+                          </p>
+                        </div>
+                        <select
+                          value={downloadMode}
+                          onChange={(e) => {
+                            const mode = e.target.value === "external" ? "external" : "builtin";
+                            setDownloadMode(mode);
+                            localStorage.setItem("pm_launcher_download_mode", mode);
+                          }}
+                          className="rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          <option value="builtin">Dentro del launcher (P2P integrado)</option>
+                          <option value="external">Cliente externo (qBittorrent / uTorrent)</option>
+                        </select>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-white">Carpeta de destino</p>
+                          <p className="mt-0.5 truncate font-mono text-[11px] text-[#a3aebf]">
+                            {downloadDir || "Descargas/PelisMaraton"}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const picked = await openFolderDialog({
+                                  directory: true,
+                                  multiple: false,
+                                  title: "Selecciona la carpeta donde guardar tus descargas",
+                                });
+                                if (typeof picked === "string" && picked.trim() !== "") {
+                                  setDownloadDir(picked);
+                                  localStorage.setItem("pm_launcher_download_dir", picked);
+                                  showToast("Carpeta de descargas actualizada");
+                                }
+                              } catch {
+                                showToast("No se pudo abrir el selector de carpetas");
+                              }
+                            }}
+                            className="rounded-xl bg-indigo-500 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-indigo-400"
+                          >
+                            Elegir carpeta
+                          </button>
+                          {downloadDir && (
+                            <button
+                              type="button"
+                              onClick={() => invoke("open_folder_path", { path: downloadDir })}
+                              className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                            >
+                              Abrir
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                        <div>
+                          <p className="text-xs font-bold text-white">Cuota diaria de descargas</p>
+                          <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                            {!user
+                              ? "Inicia sesión para ver tu cuota"
+                              : user.quota.mode === "unlimited"
+                                ? "Descargas ilimitadas activas"
+                                : `${user.quota.remaining} de ${user.quota.limit} disponibles hoy`}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate("downloads")}
+                          className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                        >
+                          Ver descargas ({downloads.length})
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {profileSection === "notifications" && (
+                  <>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-sm font-bold text-white">Dispositivos vinculados</h3>
-                        <p className="text-[11px] text-[#a3aebf]">
-                          {deviceSlots
-                            ? `${deviceSlots.used} de ${deviceSlots.limit} dispositivos en uso`
-                            : "Gestiona las sesiones activas de tu cuenta"}
+                        <h2 className="text-2xl font-extrabold tracking-tight text-white">Notificaciones</h2>
+                        <p className="mt-1 text-xs text-[#a3aebf]">
+                          Elige qué estrenos te avisa Windows y cada cuánto tiempo.
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() =>
-                          invoke("open_external_target", {
-                            target: `${getBaseUrl()}/mi-cuenta/dispositivos`,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.08]"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Gestionar en la web
-                      </button>
-                    </div>
-
-                    {devicesList.length === 0 ? (
-                      <p className="text-xs text-[#a3aebf]">
-                        No hay dispositivos vinculados por código todavía.
-                      </p>
-                    ) : (
-                      <div className="space-y-2">
-                        {devicesList.map((dev) => (
-                          <div
-                            key={dev.id}
-                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.07] bg-[#080b11] px-3.5 py-2.5"
-                          >
-                            <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
-                                <Monitor className="h-4 w-4" />
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <p className="text-xs font-bold text-white">{dev.device_name}</p>
-                                  {dev.is_current && (
-                                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
-                                      Este PC
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[10px] text-[#a3aebf]">
-                                  {dev.platform}
-                                  {dev.app_version ? ` · v${dev.app_version}` : ""}
-                                </p>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                try {
-                                  await api.revokeDevice(dev.id);
-                                  setDevicesList((prev) => prev.filter((x) => x.id !== dev.id));
-                                  if (dev.is_current) {
-                                    handleLogout();
-                                  } else {
-                                    showToast(`Sesión cerrada en ${dev.device_name}`);
-                                  }
-                                } catch (err) {
-                                  showToast(err instanceof Error ? err.message : "No se pudo desvincular");
-                                }
-                              }}
-                              className="rounded-lg border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
-                            >
-                              Cerrar sesión
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-
-                  {/* Cuota diaria y estadísticas */}
-                  <div className="grid gap-4 sm:grid-cols-4">
-                    <div className="rounded-2xl border border-white/[0.07] bg-[#111620] p-4 sm:col-span-2">
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Cuota de descargas de hoy
-                      </p>
-                      {user.quota.mode === "unlimited" ? (
-                        <p className="mt-2 text-lg font-extrabold text-emerald-400">
-                          Descargas ilimitadas
-                        </p>
-                      ) : (
-                        <>
-                          <div className="mt-2 flex items-baseline justify-between">
-                            <span className="text-lg font-extrabold text-white tabular-nums">
-                              {user.quota.remaining} de {user.quota.limit} disponibles
-                            </span>
-                            <span className="text-[11px] text-slate-400">Se reinicia cada día</span>
-                          </div>
-                          <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-white/10">
-                            <div
-                              className="h-full rounded-full bg-indigo-500 transition-all"
-                              style={{
-                                width: `${Math.min(
-                                  100,
-                                  ((user.quota.remaining ?? 0) / (user.quota.limit || 5)) * 100
-                                )}%`,
-                              }}
-                            />
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => navigate("library")}
-                      className="rounded-2xl border border-white/[0.07] bg-[#111620] p-4 text-left transition hover:border-indigo-400/40"
-                    >
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Biblioteca
-                      </p>
-                      <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">
-                        {libraryItems.length}
-                      </p>
-                      <p className="text-[11px] text-indigo-400">Títulos guardados ›</p>
-                    </button>
-
-                    <button
-                      onClick={() => navigate("requests")}
-                      className="rounded-2xl border border-white/[0.07] bg-[#111620] p-4 text-left transition hover:border-indigo-400/40"
-                    >
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                        Solicitudes
-                      </p>
-                      <p className="mt-2 text-2xl font-extrabold text-white tabular-nums">
-                        {requests.length}
-                      </p>
-                      <p className="text-[11px] text-indigo-400">Ver pedidos ›</p>
-                    </button>
-                  </div>
-
-                  {/* Conexión y ajustes */}
-                  <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/[0.07] bg-[#111620] p-5">
-                    <div>
-                      <p className="text-xs font-bold text-white">Servidor conectado</p>
-                      <p className="text-[11px] text-slate-400">{getBaseUrl()}</p>
-                    </div>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setServerOpen(true)}
-                        className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                      >
-                        Cambiar servidor
-                      </button>
-                      <button
-                        onClick={() => navigate("downloads")}
-                        className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                      >
-                        Historial de descargas ({downloads.length})
-                      </button>
-                    </div>
-                  </section>
-
-                  {/* Carpeta y Modo de Descarga */}
-                  <section className="space-y-3 rounded-2xl border border-white/[0.07] bg-[#111620] p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-bold text-white">Carpeta y Motor de Descargas</p>
-                        <p className="text-[11px] text-slate-400">
-                          Elige si quieres descargar dentro del launcher y en qué carpeta de tu PC.
-                        </p>
-                      </div>
-                      <select
-                        value={downloadMode}
-                        onChange={(e) => {
-                          const mode = e.target.value === "external" ? "external" : "builtin";
-                          setDownloadMode(mode);
-                          localStorage.setItem("pm_launcher_download_mode", mode);
+                        onClick={async () => {
+                          const ok = await notifyWindows(
+                            "PelisMaraton Launcher",
+                            "Las notificaciones de Windows están activas."
+                          );
+                          showToast(
+                            ok
+                              ? "Notificación de prueba enviada a Windows"
+                              : "Activa los permisos de notificación en Windows"
+                          );
                         }}
-                        className="rounded-xl border border-white/10 bg-[#080b11] px-3 py-1.5 text-xs font-semibold text-white"
+                        className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-300 transition hover:bg-indigo-500/25"
                       >
-                        <option value="builtin">Dentro del launcher (integrado)</option>
-                        <option value="external">Cliente externo (qBittorrent / uTorrent)</option>
-                      </select>
+                        Probar notificación
+                      </button>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#080b11] p-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                          Carpeta de descargas
-                        </p>
-                        <p className="mt-0.5 truncate text-xs font-mono text-slate-200">
-                          {downloadDir || "Descargas/PelisMaraton"}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            try {
-                              const picked = await openFolderDialog({
-                                directory: true,
-                                multiple: false,
-                                title: "Selecciona la carpeta donde guardar tus descargas",
-                              });
-                              if (typeof picked === "string" && picked.trim() !== "") {
-                                setDownloadDir(picked);
-                                localStorage.setItem("pm_launcher_download_dir", picked);
-                                showToast("Carpeta de descargas actualizada");
-                              }
-                            } catch {
-                              showToast("No se pudo abrir el selector de carpetas");
-                            }
-                          }}
-                          className="rounded-lg bg-indigo-500 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-indigo-400"
-                        >
-                          Elegir carpeta
-                        </button>
-                        {downloadDir && (
-                          <button
-                            type="button"
-                            onClick={() => invoke("open_folder_path", { path: downloadDir })}
-                            className="rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-white/10"
-                          >
-                            Abrir
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* Notificaciones de Windows */}
-                  <section className="space-y-3 rounded-2xl border border-white/[0.07] bg-[#111620] p-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-bold text-white">Notificaciones de Windows</p>
-                        <p className="text-[11px] text-slate-400">
-                          Configura qué estrenos te avisa Windows y con qué frecuencia.
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const ok = await notifyWindows(
-                              "PelisMaraton Launcher",
-                              "Las notificaciones de Windows están activas."
-                            );
-                            showToast(
-                              ok
-                                ? "Notificación de prueba enviada a Windows"
-                                : "Activa los permisos de notificación en Windows"
-                            );
-                          }}
-                          className="rounded-xl border border-indigo-400/30 bg-indigo-400/10 px-3 py-1.5 text-[11px] font-semibold text-indigo-300 hover:bg-indigo-400/20"
-                        >
-                          Probar notificación
-                        </button>
-                        <input
-                          type="checkbox"
+                    <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                      <div className="flex items-center justify-between gap-4 px-5 py-4">
+                        <div>
+                          <p className="text-xs font-bold text-white">Notificaciones de Windows</p>
+                          <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                            Muestra avisos nativos en el escritorio cuando se publiquen estrenos nuevos.
+                          </p>
+                        </div>
+                        <ToggleSwitch
                           checked={windowsNotifEnabled}
-                          onChange={(e) => {
-                            const next = e.target.checked;
+                          onChange={(next) => {
                             setWindowsNotifEnabled(next);
                             localStorage.setItem("pm_launcher_notif_enabled", next ? "1" : "0");
                           }}
-                          className="h-4 w-4 accent-indigo-400"
                         />
                       </div>
+
+                      {windowsNotifEnabled && (
+                        <div className="grid gap-4 px-5 py-4 sm:grid-cols-2">
+                          <div>
+                            <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                              Contenido
+                            </label>
+                            <select
+                              value={notifScope}
+                              onChange={(e) => {
+                                const val = e.target.value as "all" | "movie" | "series";
+                                setNotifScope(val);
+                                localStorage.setItem("pm_launcher_notif_scope", val);
+                              }}
+                              className="w-full rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white"
+                            >
+                              <option value="all">Películas y Series</option>
+                              <option value="movie">Solo Películas</option>
+                              <option value="series">Solo Series</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                              Revisar cada
+                            </label>
+                            <select
+                              value={notifIntervalMin}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setNotifIntervalMin(val);
+                                localStorage.setItem("pm_launcher_notif_interval", String(val));
+                              }}
+                              className="w-full rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white"
+                            >
+                              <option value={2}>2 minutos</option>
+                              <option value={5}>5 minutos</option>
+                              <option value={15}>15 minutos</option>
+                              <option value={30}>30 minutos</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                              Límite por lote
+                            </label>
+                            <select
+                              value={notifMaxBatch}
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                setNotifMaxBatch(val);
+                                localStorage.setItem("pm_launcher_notif_max_batch", String(val));
+                              }}
+                              className="w-full rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white"
+                            >
+                              <option value={1}>1 aviso resumen</option>
+                              <option value={3}>Máx. 3 avisos</option>
+                              <option value={5}>Máx. 5 avisos</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="mb-1.5 block text-[11px] font-semibold text-[#a3aebf]">
+                              Silenciar
+                            </label>
+                            <select
+                              value={notifMutedUntil > Date.now() ? "muted" : "active"}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const until =
+                                  val === "1h"
+                                    ? Date.now() + 3_600_000
+                                    : val === "8h"
+                                      ? Date.now() + 28_800_000
+                                      : 0;
+                                setNotifMutedUntil(until);
+                                localStorage.setItem("pm_launcher_notif_muted_until", String(until));
+                              }}
+                              className="w-full rounded-xl border border-white/10 bg-[#080b11] px-3 py-2 text-xs text-white"
+                            >
+                              <option value="active">
+                                {notifMutedUntil > Date.now() ? "Reactivar ahora" : "Activo"}
+                              </option>
+                              {notifMutedUntil > Date.now() && (
+                                <option value="muted">Silenciado temporalmente</option>
+                              )}
+                              <option value="1h">Silenciar 1 hora</option>
+                              <option value="8h">Silenciar 8 horas</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {profileSection === "account" && (
+                  <>
+                    <div>
+                      <h2 className="text-2xl font-extrabold tracking-tight text-white">
+                        Cuenta y dispositivos
+                      </h2>
+                      <p className="mt-1 text-xs text-[#a3aebf]">
+                        Tu cuenta de PelisMaratón, tu plan y este dispositivo.
+                      </p>
                     </div>
 
-                    {windowsNotifEnabled && (
-                      <div className="grid gap-3 pt-1 sm:grid-cols-4">
-                        <div>
-                          <label className="mb-1 block text-[10px] font-semibold text-slate-400">
-                            Contenido
-                          </label>
-                          <select
-                            value={notifScope}
-                            onChange={(e) => {
-                              const val = e.target.value as "all" | "movie" | "series";
-                              setNotifScope(val);
-                              localStorage.setItem("pm_launcher_notif_scope", val);
-                            }}
-                            className="w-full rounded-lg border border-white/10 bg-[#080b11] px-2.5 py-1.5 text-xs text-white"
-                          >
-                            <option value="all">Películas y Series</option>
-                            <option value="movie">Solo Películas</option>
-                            <option value="series">Solo Series</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-[10px] font-semibold text-slate-400">
-                            Revisar cada
-                          </label>
-                          <select
-                            value={notifIntervalMin}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              setNotifIntervalMin(val);
-                              localStorage.setItem("pm_launcher_notif_interval", String(val));
-                            }}
-                            className="w-full rounded-lg border border-white/10 bg-[#080b11] px-2.5 py-1.5 text-xs text-white"
-                          >
-                            <option value={2}>2 minutos</option>
-                            <option value={5}>5 minutos</option>
-                            <option value={15}>15 minutos</option>
-                            <option value={30}>30 minutos</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-[10px] font-semibold text-slate-400">
-                            Límite por lote
-                          </label>
-                          <select
-                            value={notifMaxBatch}
-                            onChange={(e) => {
-                              const val = Number(e.target.value);
-                              setNotifMaxBatch(val);
-                              localStorage.setItem("pm_launcher_notif_max_batch", String(val));
-                            }}
-                            className="w-full rounded-lg border border-white/10 bg-[#080b11] px-2.5 py-1.5 text-xs text-white"
-                          >
-                            <option value={1}>1 aviso resumen</option>
-                            <option value={3}>Máx. 3 avisos</option>
-                            <option value={5}>Máx. 5 avisos</option>
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="mb-1 block text-[10px] font-semibold text-slate-400">
-                            Silenciar
-                          </label>
-                          <select
-                            value={notifMutedUntil > Date.now() ? "muted" : "active"}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              const until =
-                                val === "1h"
-                                  ? Date.now() + 3_600_000
-                                  : val === "8h"
-                                    ? Date.now() + 28_800_000
-                                    : 0;
-                              setNotifMutedUntil(until);
-                              localStorage.setItem("pm_launcher_notif_muted_until", String(until));
-                            }}
-                            className="w-full rounded-lg border border-white/10 bg-[#080b11] px-2.5 py-1.5 text-xs text-white"
-                          >
-                            <option value="active">
-                              {notifMutedUntil > Date.now() ? "Reactivar ahora" : "Activo"}
-                            </option>
-                            {notifMutedUntil > Date.now() && (
-                              <option value="muted">Silenciado temporalmente</option>
-                            )}
-                            <option value="1h">Silenciar 1 hora</option>
-                            <option value="8h">Silenciar 8 horas</option>
-                          </select>
-                        </div>
-                      </div>
-                    )}
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3">
-                      <div>
-                        <p className="text-xs font-semibold text-white">
-                          Minimizar a la bandeja al cerrar
-                        </p>
-                        <p className="text-[10px] text-slate-400">
-                          Mantiene el launcher activo junto al reloj para seguir recibiendo avisos
-                        </p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={closeToTray}
-                        onChange={(e) => {
-                          const next = e.target.checked;
-                          setCloseToTray(next);
-                          localStorage.setItem("pm_launcher_close_to_tray", next ? "1" : "0");
-                        }}
-                        className="h-4 w-4 accent-indigo-400"
-                      />
-                    </div>
-
-                    {latestLauncherVersion && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-3">
-                        <div>
-                          <p className="text-xs font-bold text-emerald-300">
-                            Nueva versión disponible: v{latestLauncherVersion.version}
-                          </p>
-                          {latestLauncherVersion.notes && (
-                            <p className="text-[10px] text-emerald-200/80">
-                              {latestLauncherVersion.notes}
+                    {!user ? (
+                      <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5">
+                          <div>
+                            <p className="text-sm font-bold text-white">Conecta tu cuenta</p>
+                            <p className="mt-1 max-w-md text-xs text-[#a3aebf]">
+                              Se abre un código corto en tu navegador. Apruébalo allí y el launcher iniciará sesión. Tu contraseña nunca pasa por esta aplicación.
                             </p>
-                          )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setLoginOpen(true)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-slate-200"
+                          >
+                            <LogIn className="h-4 w-4" />
+                            Conectar con PelisMaratón
+                          </button>
+                        </div>
+                        <div className="px-5 py-4">
+                          <p className="text-xs font-bold text-white">Web vinculada</p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#a3aebf]">
+                            {getBaseUrl().replace(/^https?:\/\//, "")}
+                          </p>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                          <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                            <div className="flex items-center gap-3.5">
+                              {user.avatar_url ? (
+                                <img
+                                  src={user.avatar_url}
+                                  alt={user.name}
+                                  className="h-11 w-11 rounded-full object-cover ring-1 ring-white/15"
+                                />
+                              ) : (
+                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-500/20 text-sm font-extrabold text-indigo-300 ring-1 ring-indigo-400/30">
+                                  {user.name.slice(0, 1).toUpperCase()}
+                                </div>
+                              )}
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm font-bold text-white">{user.name}</p>
+                                  <span className="rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-bold text-indigo-300">
+                                    {user.membership.label}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[#a3aebf]">{user.email}</p>
+                              </div>
+                            </div>
+
+                            <div className="flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  invoke("open_external_target", {
+                                    target: `${getBaseUrl()}/mi-cuenta/membresia`,
+                                  })
+                                }
+                                className="rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/10"
+                              >
+                                Ver opciones
+                              </button>
+                              <button
+                                type="button"
+                                onClick={handleLogout}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                              >
+                                <LogOut className="h-3.5 w-3.5" />
+                                Cerrar sesión
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="px-5 py-4">
+                            <div className="grid gap-2 text-xs">
+                              <div className="flex items-center justify-between py-1">
+                                <span className="text-[#a3aebf]">Cuota de descargas</span>
+                                <span className="font-semibold text-white tabular-nums">
+                                  {user.quota.mode === "unlimited"
+                                    ? "Ilimitadas"
+                                    : `${user.quota.remaining} / ${user.quota.limit} hoy`}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between py-1">
+                                <span className="text-[#a3aebf]">Biblioteca guardada</span>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate("library")}
+                                  className="font-semibold text-indigo-300 hover:text-indigo-200 tabular-nums"
+                                >
+                                  {libraryItems.length} títulos ›
+                                </button>
+                              </div>
+                              <div className="flex items-center justify-between py-1">
+                                <span className="text-[#a3aebf]">Mis pedidos</span>
+                                <button
+                                  type="button"
+                                  onClick={() => navigate("requests")}
+                                  className="font-semibold text-indigo-300 hover:text-indigo-200 tabular-nums"
+                                >
+                                  {requests.length} pedidos ›
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-xs font-semibold text-[#a3aebf]">Dispositivos</p>
+                          <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                            <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+                              <div>
+                                <p className="text-xs font-bold text-white">Este dispositivo</p>
+                                <p className="mt-0.5 text-[11px] text-[#a3aebf]">
+                                  {deviceHostName}
+                                  {deviceSlots ? ` · ${deviceSlots.used} de ${deviceSlots.limit} dispositivos en uso` : ""}
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  invoke("open_external_target", {
+                                    target: `${getBaseUrl()}/mi-cuenta/dispositivos`,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" />
+                                Gestionar dispositivos
+                              </button>
+                            </div>
+
+                            {devicesList.map((dev) => (
+                              <div
+                                key={dev.id}
+                                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                              >
+                                <div className="flex items-center gap-3">
+                                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
+                                    <Monitor className="h-4 w-4" />
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <p className="text-xs font-bold text-white">{dev.device_name}</p>
+                                      {dev.is_current && (
+                                        <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                          Este PC
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-[10px] text-[#a3aebf]">
+                                      {dev.platform}
+                                      {dev.app_version ? ` · v${dev.app_version}` : ""}
+                                    </p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    try {
+                                      await api.revokeDevice(dev.id);
+                                      setDevicesList((prev) => prev.filter((x) => x.id !== dev.id));
+                                      if (dev.is_current) {
+                                        handleLogout();
+                                      } else {
+                                        showToast(`Sesión cerrada en ${dev.device_name}`);
+                                      }
+                                    } catch (err) {
+                                      showToast(err instanceof Error ? err.message : "No se pudo desvincular");
+                                    }
+                                  }}
+                                  className="rounded-xl border border-rose-500/25 bg-rose-500/10 px-3 py-1.5 text-[11px] font-semibold text-rose-300 transition hover:bg-rose-500/20"
+                                >
+                                  Cerrar sesión
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {profileSection === "about" && (
+                  <>
+                    <div>
+                      <h2 className="text-2xl font-extrabold tracking-tight text-white">Acerca de</h2>
+                      <p className="mt-1 text-xs text-[#a3aebf]">
+                        Información de versión y actualizaciones del PelisMaratón Launcher.
+                      </p>
+                    </div>
+
+                    <div className="divide-y divide-white/[0.06] rounded-2xl border border-white/[0.08] bg-[#111620]">
+                      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                        <div>
+                          <p className="text-sm font-bold text-white">PelisMaratón Launcher</p>
+                          <p className="mt-0.5 text-xs text-[#a3aebf] tabular-nums">
+                            Versión instalada: v0.1.0
+                          </p>
                         </div>
                         <button
                           type="button"
-                          onClick={() =>
-                            invoke("open_external_target", {
-                              target: latestLauncherVersion.download_url,
-                            })
-                          }
-                          className="rounded-lg bg-emerald-400 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-300"
+                          onClick={() => runUpdateCheck(false)}
+                          disabled={isCheckingUpdate}
+                          className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 px-4 py-2 text-xs font-bold text-white transition hover:bg-indigo-400 disabled:opacity-60"
                         >
-                          Descargar actualización
+                          <RefreshCw className={`h-3.5 w-3.5 ${isCheckingUpdate ? "animate-spin" : ""}`} />
+                          {isCheckingUpdate ? "Buscando..." : "Buscar actualizaciones"}
                         </button>
                       </div>
-                    )}
-                  </section>
-                </>
-              )}
+
+                      {latestLauncherVersion && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 bg-emerald-500/10 px-5 py-4">
+                          <div>
+                            <p className="text-xs font-bold text-emerald-300">
+                              Nueva versión disponible: v{latestLauncherVersion.version}
+                            </p>
+                            {latestLauncherVersion.notes && (
+                              <p className="text-[11px] text-emerald-200/80">
+                                {latestLauncherVersion.notes}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              invoke("open_external_target", {
+                                target: latestLauncherVersion.download_url,
+                              })
+                            }
+                            className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-400"
+                          >
+                            Descargar actualización
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )}
         </main>
@@ -3398,6 +3535,32 @@ export default function App() {
         </div>
       )}
     </div>
+  );
+}
+
+function ToggleSwitch({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+        checked ? "bg-indigo-500" : "bg-white/15"
+      }`}
+    >
+      <span
+        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow transition-transform ${
+          checked ? "translate-x-5.5" : "translate-x-1"
+        }`}
+      />
+    </button>
   );
 }
 
