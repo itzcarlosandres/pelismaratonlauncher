@@ -105,6 +105,7 @@ export interface HomePayload {
   popular_movies: MediaCard[];
   qualities: string[];
   genres: Genre[];
+  languages?: LanguageItem[];
   years?: number[];
   counts: {
     movies: number;

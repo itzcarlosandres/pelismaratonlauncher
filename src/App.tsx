@@ -61,6 +61,7 @@ import type {
   ContentRequestItem,
   DeviceCodeResponse,
   HomePayload,
+  LanguageItem,
   LauncherDeviceItem,
   LocalDownloadEntry,
   MediaCard,
@@ -157,8 +158,10 @@ export default function App() {
   const [exploreType, setExploreType] = useState<"all" | "movies" | "series">("all");
   const [exploreGenre, setExploreGenre] = useState("");
   const [exploreQuality, setExploreQuality] = useState("");
+  const [exploreLanguage, setExploreLanguage] = useState("");
   const [exploreYear, setExploreYear] = useState("");
   const [exploreSort, setExploreSort] = useState<"latest" | "popular">("latest");
+  const [preferredLanguage, setPreferredLanguage] = useState<string>(() => localStorage.getItem("pm_preferred_lang") || "");
   const [exploreItems, setExploreItems] = useState<MediaCard[]>([]);
   const [loadingExplore, setLoadingExplore] = useState(false);
 
@@ -528,13 +531,14 @@ export default function App() {
         q: searchQuery,
         genre: exploreGenre,
         quality: exploreQuality,
+        language: exploreLanguage,
         year: exploreYear,
         sort: exploreSort,
       })
       .then((res) => setExploreItems(res.items))
       .catch(() => setExploreItems([]))
       .finally(() => setLoadingExplore(false));
-  }, [page, exploreType, exploreGenre, exploreQuality, exploreYear, exploreSort, searchQuery]);
+  }, [page, exploreType, exploreGenre, exploreQuality, exploreLanguage, exploreYear, exploreSort, searchQuery]);
 
   useEffect(() => {
     if (!user) return;
@@ -925,6 +929,38 @@ export default function App() {
   const heroItems = homeData?.hero ?? [];
   const activeHero = heroItems[heroIdx] ?? heroItems[0] ?? null;
 
+  const availableLanguages = useMemo<LanguageItem[]>(() => {
+    if (homeData?.languages && homeData.languages.length > 0) {
+      return homeData.languages;
+    }
+    return [
+      { code: "lat", name: "Latino", flag: "" },
+      { code: "cas", name: "Castellano", flag: "" },
+      { code: "eng", name: "Inglés", flag: "" },
+    ];
+  }, [homeData?.languages]);
+
+  const selectLanguageFilter = (code: string) => {
+    setExploreLanguage(code);
+    setExploreType("all");
+    setExploreGenre("");
+    setExploreQuality("");
+    setExploreYear("");
+    navigate("explore");
+  };
+
+  const togglePreferredLanguage = (code: string) => {
+    const next = preferredLanguage === code ? "" : code;
+    setPreferredLanguage(next);
+    if (next) {
+      localStorage.setItem("pm_preferred_lang", next);
+      showToast(`Idioma preferido: ${formatAudioLabel(next)}`);
+    } else {
+      localStorage.removeItem("pm_preferred_lang");
+      showToast("Idioma preferido restablecido");
+    }
+  };
+
   const totalTitles = useMemo(
     () => (homeData ? homeData.counts.movies + homeData.counts.series : 0),
     [homeData]
@@ -1197,9 +1233,48 @@ export default function App() {
             <SidebarLink
               icon={<Compass className="h-4 w-4" />}
               label="Explorar"
-              active={page === "explore" && !selectedDetail}
-              onClick={() => navigate("explore")}
+              active={page === "explore" && !exploreLanguage && !selectedDetail}
+              onClick={() => {
+                setExploreLanguage("");
+                navigate("explore");
+              }}
             />
+          </div>
+
+          <div className="mt-6 space-y-1">
+            <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-wider text-[#64748b]">
+              Idiomas
+            </p>
+            {availableLanguages.map((lang) => {
+              const isActive = page === "explore" && exploreLanguage === lang.code && !selectedDetail;
+              const isPreferred = preferredLanguage === lang.code;
+              return (
+                <div key={lang.code} className="group/lang relative flex items-center">
+                  <SidebarLink
+                    icon={<LanguageFlag code={lang.code} fallback={lang.flag} />}
+                    label={lang.name}
+                    badge={lang.code.toUpperCase()}
+                    active={isActive}
+                    onClick={() => selectLanguageFilter(lang.code)}
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      togglePreferredLanguage(lang.code);
+                    }}
+                    title={isPreferred ? "Quitar como idioma preferido" : `Fijar ${lang.name} como idioma preferido`}
+                    className={`absolute right-11 rounded-md p-1 transition ${
+                      isPreferred
+                        ? "text-amber-400 opacity-100"
+                        : "text-slate-500 opacity-0 hover:text-amber-300 group-hover/lang:opacity-100"
+                    }`}
+                  >
+                    <Star className={`h-3 w-3 ${isPreferred ? "fill-current" : ""}`} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
 
           <div className="mt-6 space-y-1">
@@ -1567,6 +1642,7 @@ export default function App() {
               onDownload={handleDownloadTorrent}
               startingTorrentId={startingTorrentId}
               startedTorrentId={startedTorrentId}
+              preferredLanguage={preferredLanguage}
               onOpenLogin={() => setLoginOpen(true)}
             />
           )}
@@ -1763,6 +1839,34 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-[#111620] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setExploreLanguage("")}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                        exploreLanguage === ""
+                          ? "bg-indigo-500 text-white"
+                          : "text-slate-300 hover:bg-white/[0.06]"
+                      }`}
+                    >
+                      Todos
+                    </button>
+                    {availableLanguages.map((lang) => (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => setExploreLanguage(exploreLanguage === lang.code ? "" : lang.code)}
+                        className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                          exploreLanguage === lang.code
+                            ? "bg-indigo-500 text-white"
+                            : "text-slate-300 hover:bg-white/[0.06]"
+                        }`}
+                      >
+                        <LanguageFlag code={lang.code} fallback={lang.flag} />
+                        <span>{lang.code.toUpperCase()}</span>
+                      </button>
+                    ))}
+                  </div>
                   <select
                     value={exploreQuality}
                     onChange={(e) => setExploreQuality(e.target.value)}
@@ -3803,6 +3907,7 @@ function MediaDetailView({
   onDownload,
   startingTorrentId,
   startedTorrentId,
+  preferredLanguage,
   onOpenLogin,
 }: {
   detail: { type: "movie" | "series"; data: MovieDetail | SeriesDetail };
@@ -3817,6 +3922,7 @@ function MediaDetailView({
   onDownload: (media: Pick<MediaCard, "title" | "poster_url">, torrent: TorrentItem) => void;
   startingTorrentId: number | null;
   startedTorrentId: number | null;
+  preferredLanguage: string;
   onOpenLogin: () => void;
 }) {
   const [tab, setTab] = useState<"resumen" | "enlaces" | "player" | "reparto">("resumen");
@@ -3825,10 +3931,6 @@ function MediaDetailView({
   const isMovie = detail.type === "movie";
   const movie = isMovie ? (media as MovieDetail) : null;
   const series = !isMovie ? (media as SeriesDetail) : null;
-
-  useEffect(() => {
-    setSelectedLang("all");
-  }, [media.id]);
 
   const availableAudioCodes = useMemo(() => {
     const codes = new Set<string>();
@@ -3856,6 +3958,15 @@ function MediaDetailView({
     }
     return Array.from(codes);
   }, [movie, series]);
+
+  useEffect(() => {
+    const pref = preferredLanguage.toLowerCase();
+    if (pref && availableAudioCodes.includes(pref)) {
+      setSelectedLang(pref);
+    } else {
+      setSelectedLang("all");
+    }
+  }, [media.id, preferredLanguage, availableAudioCodes]);
 
   const filteredMovieTorrents = useMemo(() => {
     if (!movie) return [];
