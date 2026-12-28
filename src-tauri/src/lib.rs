@@ -139,6 +139,7 @@ fn download_and_open_torrent(url: String, filename: String) -> Result<String, St
     }
 
     let safe_name: String = filename
+        .replace("..", "_")
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' || c == ' ' {
@@ -148,10 +149,16 @@ fn download_and_open_torrent(url: String, filename: String) -> Result<String, St
             }
         })
         .collect();
-    let final_name = if safe_name.to_lowercase().ends_with(".torrent") {
-        safe_name
+    let trimmed_name = safe_name.trim().trim_start_matches('.');
+    let base_name = if trimmed_name.is_empty() {
+        "descarga"
     } else {
-        format!("{safe_name}.torrent")
+        trimmed_name
+    };
+    let final_name = if base_name.to_lowercase().ends_with(".torrent") {
+        base_name.to_string()
+    } else {
+        format!("{base_name}.torrent")
     };
 
     let base_dir = std::env::var_os("USERPROFILE")
@@ -180,6 +187,10 @@ fn download_and_open_torrent(url: String, filename: String) -> Result<String, St
         .take(15 * 1024 * 1024)
         .read_to_end(&mut bytes)
         .map_err(|e| format!("Error leyendo el archivo .torrent: {e}"))?;
+
+    if bytes.first() != Some(&b'd') {
+        return Err("El archivo descargado no es un torrent válido.".to_string());
+    }
 
     fs::write(&dest, &bytes)
         .map_err(|e| format!("No se pudo guardar el archivo .torrent: {e}"))?;
@@ -263,8 +274,8 @@ async fn remove_torrent(
 #[tauri::command]
 fn open_folder_path(path: String) -> Result<(), String> {
     let p = PathBuf::from(path.trim());
-    if !p.exists() {
-        fs::create_dir_all(&p).map_err(|e| format!("No se pudo abrir la carpeta: {e}"))?;
+    if !p.is_dir() {
+        return Err("La carpeta indicada no existe en disco.".to_string());
     }
     open::that(&p).map_err(|e| format!("No se pudo abrir la carpeta: {e}"))
 }

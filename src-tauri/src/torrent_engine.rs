@@ -2,7 +2,7 @@ use librqbit::{
     AddTorrent, AddTorrentOptions, AddTorrentResponse, Session, SessionOptions, TorrentStatsState,
     api::TorrentIdOrHash,
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::io::Read;
@@ -27,6 +27,7 @@ pub struct ActiveTorrentTransfer {
     pub poster_url: Option<String>,
 }
 
+#[derive(Clone, Serialize, Deserialize)]
 struct TorrentMeta {
     display_name: String,
     output_path: String,
@@ -42,7 +43,27 @@ impl TorrentEngine {
     pub fn new() -> Self {
         Self {
             session: Mutex::new(None),
-            meta: Mutex::new(HashMap::new()),
+            meta: Mutex::new(Self::load_meta()),
+        }
+    }
+
+    fn meta_file_path() -> PathBuf {
+        Self::session_persistence_dir().join("meta.json")
+    }
+
+    fn load_meta() -> HashMap<usize, TorrentMeta> {
+        let path = Self::meta_file_path();
+        fs::read_to_string(&path)
+            .ok()
+            .and_then(|raw| serde_json::from_str(&raw).ok())
+            .unwrap_or_default()
+    }
+
+    fn save_meta(map: &HashMap<usize, TorrentMeta>) {
+        let dir = Self::session_persistence_dir();
+        let _ = fs::create_dir_all(&dir);
+        if let Ok(json) = serde_json::to_string(map) {
+            let _ = fs::write(Self::meta_file_path(), json);
         }
     }
 
@@ -123,6 +144,9 @@ impl TorrentEngine {
                     .take(15 * 1024 * 1024)
                     .read_to_end(&mut buf)
                     .map_err(|e| format!("Error leyendo el .torrent: {e}"))?;
+                if buf.first() != Some(&b'd') {
+                    return Err("El archivo descargado no es un torrent válido.".to_string());
+                }
                 Ok(buf)
             })
             .await
@@ -167,6 +191,7 @@ impl TorrentEngine {
                 poster_url,
             },
         );
+        Self::save_meta(&meta_guard);
 
         Ok(id)
     }
@@ -277,6 +302,7 @@ impl TorrentEngine {
             .map_err(|e| format!("No se pudo eliminar la descarga: {e}"))?;
         let mut meta_guard = self.meta.lock().await;
         meta_guard.remove(&id);
+        Self::save_meta(&meta_guard);
         Ok(())
     }
 }

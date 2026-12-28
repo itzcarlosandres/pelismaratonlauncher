@@ -34,7 +34,15 @@ export function getBaseUrl(): string {
 }
 
 export function setBaseUrl(url: string): void {
-  localStorage.setItem(BASE_URL_KEY, url.replace(/\/+$/, ""));
+  const normalized = url.trim().replace(/\/+$/, "");
+  const isLocal = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(normalized);
+  if (!normalized.startsWith("https://") && !isLocal) {
+    throw new Error("Solo se permiten servidores HTTPS (o localhost en desarrollo).");
+  }
+  if (normalized !== getBaseUrl()) {
+    setToken(null);
+  }
+  localStorage.setItem(BASE_URL_KEY, normalized);
 }
 
 export function getToken(): string | null {
