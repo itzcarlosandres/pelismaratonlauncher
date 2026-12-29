@@ -276,6 +276,10 @@ export default function App() {
   };
 
   const checkNewReleases = async (silentOnFirstLoad = true) => {
+    if (!user || !getToken()) {
+      return;
+    }
+
     try {
       const lastSince = localStorage.getItem("pm_launcher_notif_since") || undefined;
       const res = await api.latestReleases(lastSince, 20);
@@ -347,13 +351,17 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!user || !getToken()) {
+      return;
+    }
+
     checkNewReleases(true);
     const timer = window.setInterval(() => {
       checkNewReleases(false);
     }, notifIntervalMin * 60_000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [windowsNotifEnabled, notifScope, notifIntervalMin, notifMaxBatch, notifMutedUntil]);
+  }, [user, windowsNotifEnabled, notifScope, notifIntervalMin, notifMaxBatch, notifMutedUntil]);
 
   useEffect(() => {
     if (!notifOpen) return;
@@ -499,6 +507,10 @@ export default function App() {
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     listen("launcher://check-releases", () => {
+      if (!getToken()) {
+        setLoginOpen(true);
+        return;
+      }
       checkNewReleases(false);
     })
       .then((fn) => {
@@ -773,6 +785,8 @@ export default function App() {
     }
     setToken(null);
     setUser(null);
+    setPendingNewCount(0);
+    setNotifOpen(false);
     showToast("Sesión cerrada");
   };
 
@@ -1453,7 +1467,7 @@ export default function App() {
                 title="Novedades y notificaciones"
               >
                 <Bell className="h-4 w-4" />
-                {unreadNotifCount > 0 && (
+                {user && unreadNotifCount > 0 && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white shadow">
                     {unreadNotifCount > 9 ? "9+" : unreadNotifCount}
                   </span>
@@ -1462,6 +1476,28 @@ export default function App() {
 
               {notifOpen && (
                 <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-white/10 bg-[#101521] shadow-2xl">
+                  {!user ? (
+                    <div className="px-5 py-6 text-center">
+                      <Bell className="mx-auto h-7 w-7 text-slate-500" />
+                      <p className="mt-2.5 text-xs font-semibold text-white">
+                        Alertas de estrenos desactivadas
+                      </p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        Inicia sesión para recibir notificaciones de nuevos estrenos en Windows.
+                      </p>
+                      <button
+                        onClick={() => {
+                          setNotifOpen(false);
+                          setLoginOpen(true);
+                        }}
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500"
+                      >
+                        <LogIn className="h-3.5 w-3.5" />
+                        Iniciar sesión
+                      </button>
+                    </div>
+                  ) : (
+                    <>
                   <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-3">
                     <div>
                       <p className="text-xs font-bold text-white">Novedades</p>
@@ -1550,6 +1586,8 @@ export default function App() {
                       ))
                     )}
                   </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
