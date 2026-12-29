@@ -7,16 +7,26 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Versión del release (ej. v0.1.0)'
+        description: 'Versión del release (ej. v0.1.2)'
         required: true
-        default: 'v0.1.0'
+        default: 'v0.1.2'
 
 permissions:
   contents: write
 
 jobs:
   publish-tauri:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,6 +39,14 @@ jobs:
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install Linux Tauri dependencies
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
       - name: Rust cache
         uses: swatinem/rust-cache@v2
@@ -49,7 +67,7 @@ jobs:
             (Get-Content src-tauri/Cargo.toml -Raw) -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$ver`"" | Set-Content src-tauri/Cargo.toml -NoNewline
           }
 
-      - name: Build and publish Windows installers
+      - name: Build and publish installers
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -58,7 +76,7 @@ jobs:
         with:
           tagName: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
           releaseName: 'PelisMaratón Launcher ${{ github.event_name == ''workflow_dispatch'' && inputs.tag || github.ref_name }}'
-          releaseBody: 'Instalador oficial de PelisMaratón Launcher para Windows (64-bit).'
+          releaseBody: 'Instaladores oficiales de PelisMaratón Launcher para Windows, macOS y Linux.'
           releaseDraft: false
           prerelease: false
-          args: ${{ env.TAURI_SIGNING_PRIVATE_KEY == '' && '--config {"bundle":{"createUpdaterArtifacts":false}}' || '' }}
+          args: ${{ env.TAURI_SIGNING_PRIVATE_KEY == '' && '--target ${{ matrix.target }} --config {"bundle":{"createUpdaterArtifacts":false}}' || '--target ${{ matrix.target }}' }}

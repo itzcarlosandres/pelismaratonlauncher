@@ -11,6 +11,7 @@ import type {
   ReleaseNotificationItem,
   RequestSearchResult,
   SeriesDetail,
+  UpcomingReleaseItem,
   UserProfile,
 } from "./types";
 
@@ -83,6 +84,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   home: () => request<HomePayload>("/api/v1/home"),
+
+  upcoming: (limit = 24) =>
+    request<{ items: UpcomingReleaseItem[] }>(`/api/v1/upcoming?limit=${limit}`),
 
   launcherVersion: () => request<LauncherVersionInfo>("/api/v1/launcher/version"),
 

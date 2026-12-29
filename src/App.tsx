@@ -17,6 +17,7 @@ import {
   ArrowUp,
   Bell,
   Bookmark,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -28,6 +29,7 @@ import {
   Eye,
   EyeOff,
   Film,
+  Flame,
   Heart,
   Home,
   Inbox,
@@ -70,11 +72,12 @@ import type {
   RequestSearchResult,
   SeriesDetail,
   TorrentItem,
+  UpcomingReleaseItem,
   UserProfile,
   ActiveTorrentTransfer,
 } from "./types";
 
-type NavPage = "home" | "explore" | "library" | "downloads" | "requests" | "profile";
+type NavPage = "home" | "explore" | "upcoming" | "library" | "downloads" | "requests" | "profile";
 
 const DOWNLOADS_KEY = "pm_launcher_downloads";
 
@@ -155,7 +158,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [exploreType, setExploreType] = useState<"all" | "movies" | "series">("all");
+  const [exploreType, setExploreType] = useState<"all" | "movies" | "series" | "documentales">("all");
   const [exploreGenre, setExploreGenre] = useState("");
   const [exploreQuality, setExploreQuality] = useState("");
   const [exploreLanguage, setExploreLanguage] = useState("");
@@ -164,6 +167,8 @@ export default function App() {
   const [preferredLanguage, setPreferredLanguage] = useState<string>(() => localStorage.getItem("pm_preferred_lang") || "");
   const [exploreItems, setExploreItems] = useState<MediaCard[]>([]);
   const [loadingExplore, setLoadingExplore] = useState(false);
+  const [upcomingItems, setUpcomingItems] = useState<UpcomingReleaseItem[]>([]);
+  const [loadingUpcoming, setLoadingUpcoming] = useState(false);
 
   const [selectedDetail, setSelectedDetail] = useState<{
     type: "movie" | "series";
@@ -551,6 +556,16 @@ export default function App() {
       .catch(() => setExploreItems([]))
       .finally(() => setLoadingExplore(false));
   }, [page, exploreType, exploreGenre, exploreQuality, exploreLanguage, exploreYear, exploreSort, searchQuery]);
+
+  useEffect(() => {
+    if (page !== "upcoming") return;
+    setLoadingUpcoming(true);
+    api
+      .upcoming(24)
+      .then((res) => setUpcomingItems(res.items))
+      .catch(() => setUpcomingItems([]))
+      .finally(() => setLoadingUpcoming(false));
+  }, [page]);
 
   useEffect(() => {
     if (!user) return;
@@ -1274,11 +1289,28 @@ export default function App() {
             <SidebarLink
               icon={<Compass className="h-4 w-4" />}
               label="Explorar"
-              active={page === "explore" && !exploreLanguage && !selectedDetail}
+              active={page === "explore" && exploreType !== "documentales" && !exploreLanguage && !selectedDetail}
               onClick={() => {
+                setExploreType("all");
                 setExploreLanguage("");
                 navigate("explore");
               }}
+            />
+            <SidebarLink
+              icon={<Film className="h-4 w-4" />}
+              label="Documentales"
+              active={page === "explore" && exploreType === "documentales" && !selectedDetail}
+              onClick={() => {
+                setExploreType("documentales");
+                setExploreLanguage("");
+                navigate("explore");
+              }}
+            />
+            <SidebarLink
+              icon={<Calendar className="h-4 w-4" />}
+              label="Estrenos"
+              active={page === "upcoming" && !selectedDetail}
+              onClick={() => navigate("upcoming")}
             />
           </div>
 
@@ -1887,8 +1919,8 @@ export default function App() {
           {!loadingDetail && !selectedDetail && page === "explore" && (
             <div>
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  {(["all", "movies", "series"] as const).map((t) => (
+                <div className="flex flex-wrap items-center gap-2">
+                  {(["all", "movies", "series", "documentales"] as const).map((t) => (
                     <button
                       key={t}
                       onClick={() => setExploreType(t)}
@@ -1898,7 +1930,13 @@ export default function App() {
                           : "bg-white/[0.06] text-slate-300 hover:bg-white/10"
                       }`}
                     >
-                      {t === "all" ? "Todo" : t === "movies" ? "Películas" : "Series"}
+                      {t === "all"
+                        ? "Todo"
+                        : t === "movies"
+                          ? "Películas"
+                          : t === "series"
+                            ? "Series"
+                            : "Documentales"}
                     </button>
                   ))}
                 </div>
@@ -1979,6 +2017,86 @@ export default function App() {
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                   {exploreItems.map((item) => (
                     <PosterCard key={`${item.type}-${item.id}`} item={item} onSelect={openMedia} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {!loadingDetail && !selectedDetail && page === "upcoming" && (
+            <div>
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-bold text-white">Próximos estrenos</h2>
+                  <p className="text-xs text-slate-400">
+                    Calendario de lanzamientos próximos en cines y streaming
+                  </p>
+                </div>
+              </div>
+
+              {loadingUpcoming ? (
+                <p className="text-xs text-slate-400">Cargando próximos estrenos...</p>
+              ) : upcomingItems.length === 0 ? (
+                <p className="text-xs text-slate-400">No hay estrenos próximos disponibles ahora mismo.</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                  {upcomingItems.map((item) => (
+                    <div
+                      key={`${item.type}-${item.tmdb_id}`}
+                      className="group flex flex-col text-left"
+                    >
+                      <div className="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/[0.08] bg-[#111620]">
+                        <img
+                          src={item.poster_url}
+                          alt={item.title}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-2">
+                          <span className="rounded border border-indigo-400/40 bg-indigo-950/90 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100 backdrop-blur">
+                            {item.release_label}
+                          </span>
+                          <span className="rounded bg-black/75 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-slate-200">
+                            {item.type === "movie" ? "Película" : "Serie"}
+                          </span>
+                        </div>
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-2 pt-6">
+                          {item.available ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchQuery(item.title);
+                                setExploreType(item.type === "movie" ? "movies" : "series");
+                                navigate("explore");
+                              }}
+                              className="w-full rounded-lg bg-emerald-500/90 px-2 py-1 text-[10px] font-bold text-slate-950 transition hover:bg-emerald-400"
+                            >
+                              Disponible en catálogo
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setReqTitle(item.title);
+                                setReqType(item.type);
+                                setReqYear(item.year ? String(item.year) : "");
+                                setReqManualOpen(true);
+                                navigate("requests");
+                              }}
+                              className="w-full rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur transition hover:bg-indigo-500"
+                            >
+                              Solicitar título
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p className="mt-2 truncate text-xs font-semibold text-slate-100">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {item.year ?? ""} {item.rating ? `· ★ ${item.rating}` : ""}
+                      </p>
+                    </div>
                   ))}
                 </div>
               )}
@@ -3872,14 +3990,22 @@ function PosterCard({
           loading="lazy"
           className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
         />
-        <div className="absolute inset-x-0 top-0 flex justify-between p-2">
-          {item.quality && (
-            <span
-              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold backdrop-blur ${getQualityBadgeClasses(item.quality, item.quality_color)}`}
-            >
-              {item.quality}
-            </span>
-          )}
+        <div className="absolute inset-x-0 top-0 flex justify-between gap-1.5 p-2">
+          <div className="flex flex-wrap items-center gap-1">
+            {item.quality && (
+              <span
+                className={`rounded border px-1.5 py-0.5 text-[10px] font-bold backdrop-blur ${getQualityBadgeClasses(item.quality, item.quality_color)}`}
+              >
+                {item.quality}
+              </span>
+            )}
+            {item.is_hot && (
+              <span className="inline-flex items-center gap-0.5 rounded border border-rose-400/50 bg-gradient-to-r from-rose-600/95 to-amber-500/95 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white shadow-sm backdrop-blur">
+                <Flame className="h-2.5 w-2.5" />
+                HOT
+              </span>
+            )}
+          </div>
           {item.type === "series" && (
             <span className="rounded bg-black/75 p-1 text-slate-200">
               <Tv className="h-3 w-3" />

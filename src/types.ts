@@ -26,7 +26,21 @@ export interface MediaCard {
   quality?: string | null;
   quality_color?: string | null;
   size?: string | null;
+  is_hot?: boolean;
   languages: LanguageItem[];
+}
+
+export interface UpcomingReleaseItem {
+  tmdb_id: number;
+  type: "movie" | "series";
+  title: string;
+  year?: number | null;
+  poster_url: string;
+  rating?: string | number | null;
+  release_date: string;
+  release_label: string;
+  available: boolean;
+  url: string;
 }
 
 export interface TorrentItem {
