@@ -690,7 +690,12 @@ export default function App() {
           setUpdateProgressPct(100);
         }
       });
-      await relaunchApp();
+
+      if (!/Windows/i.test(navigator.userAgent)) {
+        await relaunchApp();
+      } else {
+        showToast("Instalador iniciado. La aplicación se reiniciará en unos segundos...");
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Error al instalar la actualización");
       setIsInstallingUpdate(false);
@@ -3787,7 +3792,11 @@ export default function App() {
             {isInstallingUpdate && updateProgressPct !== null && (
               <div className="mt-3">
                 <div className="mb-1.5 flex justify-between text-[10px] font-semibold text-emerald-300 tabular-nums">
-                  <span>Descargando actualización...</span>
+                  <span>
+                    {updateProgressPct >= 100
+                      ? "Ejecutando instalador..."
+                      : "Descargando actualización..."}
+                  </span>
                   <span>{updateProgressPct}%</span>
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-white/10">

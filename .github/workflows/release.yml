@@ -22,10 +22,13 @@ jobs:
         include:
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            bundles: nsis
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            bundles: appimage,deb
           - os: macos-latest
             target: aarch64-apple-darwin
+            bundles: dmg,app
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout repository
@@ -79,4 +82,4 @@ jobs:
           releaseBody: 'Instaladores oficiales de PelisMaratón Launcher para Windows, macOS y Linux.'
           releaseDraft: false
           prerelease: false
-          args: ${{ env.TAURI_SIGNING_PRIVATE_KEY == '' && '--target ${{ matrix.target }} --config {"bundle":{"createUpdaterArtifacts":false}}' || '--target ${{ matrix.target }}' }}
+          args: ${{ env.TAURI_SIGNING_PRIVATE_KEY == '' && format('--target {0} --bundles {1} --config {{"bundle":{{"createUpdaterArtifacts":false}}}}', matrix.target, matrix.bundles) || format('--target {0} --bundles {1}', matrix.target, matrix.bundles) }}

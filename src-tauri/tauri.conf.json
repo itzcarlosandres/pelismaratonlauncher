@@ -38,6 +38,9 @@
   },
   "plugins": {
     "updater": {
+      "windows": {
+        "installMode": "passive"
+      },
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU2MkRDMjk3OUM0RjI4NTMKUldSVEtFK2NsOEl0NXQxNmpnamh6aXc3QkJGTmFhTW1nQkg2clNiZ2J4c1RLQXpEUnhLR0s4MFIK",
       "endpoints": [
         "https://github.com/itzcarlosandres/pelismaratonlauncher/releases/latest/download/latest.json"
