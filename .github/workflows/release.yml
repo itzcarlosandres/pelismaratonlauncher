@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Versión del release (ej. v0.1.2)'
+        description: 'Versión del release (ej. v0.1.3)'
         required: true
-        default: 'v0.1.2'
+        default: 'v0.1.3'
 
 permissions:
   contents: write
@@ -70,6 +70,17 @@ jobs:
             (Get-Content src-tauri/Cargo.toml -Raw) -replace '(?m)^version\s*=\s*"[^"]+"', "version = `"$ver`"" | Set-Content src-tauri/Cargo.toml -NoNewline
           }
 
+      - name: Prepare build args
+        shell: pwsh
+        env:
+          SIGN_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGN_KEY)) {
+            'TAURI_ARGS=--target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config {"bundle":{"createUpdaterArtifacts":false}}' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          } else {
+            'TAURI_ARGS=--target ${{ matrix.target }} --bundles ${{ matrix.bundles }}' | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          }
+
       - name: Build and publish installers
         uses: tauri-apps/tauri-action@v0
         env:
@@ -82,4 +93,4 @@ jobs:
           releaseBody: 'Instaladores oficiales de PelisMaratón Launcher para Windows, macOS y Linux.'
           releaseDraft: false
           prerelease: false
-          args: ${{ env.TAURI_SIGNING_PRIVATE_KEY == '' && format('--target {0} --bundles {1} --config {{"bundle":{{"createUpdaterArtifacts":false}}}}', matrix.target, matrix.bundles) || format('--target {0} --bundles {1}', matrix.target, matrix.bundles) }}
+          args: ${{ env.TAURI_ARGS }}
