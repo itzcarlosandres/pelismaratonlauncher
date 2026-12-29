@@ -606,6 +606,16 @@ export default function App() {
     }
   };
 
+  const isNewerVersion = (remote: string, current: string): boolean => {
+    const a = remote.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const b = current.replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) > (b[i] || 0)) return true;
+      if ((a[i] || 0) < (b[i] || 0)) return false;
+    }
+    return false;
+  };
+
   const runUpdateCheck = async (silent = true) => {
     if (isCheckingUpdate) return;
     setIsCheckingUpdate(true);
@@ -620,8 +630,25 @@ export default function App() {
         showToast("Ya tienes la última versión instalada");
       }
     } catch {
-      if (!silent) {
-        showToast("No se pudo comprobar actualizaciones ahora");
+      try {
+        const info = await invoke<{ app_version: string }>("get_device_info").catch(() => ({
+          app_version: "0.1.1",
+        }));
+        const remote = await api.launcherVersion();
+        if (isNewerVersion(remote.version, info.app_version)) {
+          if (!silent) {
+            showToast(`Nueva versión v${remote.version} disponible en la web`);
+          }
+          if (remote.download_url) {
+            await invoke("open_external_target", { target: remote.download_url }).catch(() => {});
+          }
+        } else if (!silent) {
+          showToast(`Ya tienes la última versión (v${info.app_version})`);
+        }
+      } catch {
+        if (!silent) {
+          showToast("No se pudo comprobar actualizaciones ahora");
+        }
       }
     } finally {
       setIsCheckingUpdate(false);
