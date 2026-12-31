@@ -102,7 +102,16 @@ export const api = {
     const qs = new URLSearchParams(
       Object.entries(params).filter(([, v]) => v !== "")
     ).toString();
-    return request<{ items: MediaCard[] }>(`/api/v1/catalog${qs ? `?${qs}` : ""}`);
+    return request<{
+      items: MediaCard[];
+      meta?: {
+        current_page: number;
+        per_page: number;
+        total: number;
+        last_page: number;
+        has_more: boolean;
+      };
+    }>(`/api/v1/catalog${qs ? `?${qs}` : ""}`);
   },
 
   movie: (slug: string) => request<{ media: MovieDetail }>(`/api/v1/movies/${slug}`),

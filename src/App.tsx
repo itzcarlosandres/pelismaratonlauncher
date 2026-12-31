@@ -166,6 +166,13 @@ export default function App() {
   const [exploreSort, setExploreSort] = useState<"latest" | "popular">("latest");
   const [preferredLanguage, setPreferredLanguage] = useState<string>(() => localStorage.getItem("pm_preferred_lang") || "");
   const [exploreItems, setExploreItems] = useState<MediaCard[]>([]);
+  const [explorePage, setExplorePage] = useState(1);
+  const [exploreMeta, setExploreMeta] = useState<{
+    current_page: number;
+    total: number;
+    last_page: number;
+    has_more: boolean;
+  } | null>(null);
   const [loadingExplore, setLoadingExplore] = useState(false);
   const [upcomingItems, setUpcomingItems] = useState<UpcomingReleaseItem[]>([]);
   const [loadingUpcoming, setLoadingUpcoming] = useState(false);
@@ -540,6 +547,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setExplorePage(1);
+  }, [exploreType, exploreGenre, exploreQuality, exploreLanguage, exploreYear, exploreSort, searchQuery]);
+
+  useEffect(() => {
     if (page !== "explore") return;
     setLoadingExplore(true);
     api
@@ -551,11 +562,19 @@ export default function App() {
         language: exploreLanguage,
         year: exploreYear,
         sort: exploreSort,
+        page: String(explorePage),
+        limit: "36",
       })
-      .then((res) => setExploreItems(res.items))
-      .catch(() => setExploreItems([]))
+      .then((res) => {
+        setExploreItems(res.items);
+        setExploreMeta(res.meta ?? null);
+      })
+      .catch(() => {
+        setExploreItems([]);
+        setExploreMeta(null);
+      })
       .finally(() => setLoadingExplore(false));
-  }, [page, exploreType, exploreGenre, exploreQuality, exploreLanguage, exploreYear, exploreSort, searchQuery]);
+  }, [page, exploreType, exploreGenre, exploreQuality, exploreLanguage, exploreYear, exploreSort, searchQuery, explorePage]);
 
   useEffect(() => {
     if (page !== "upcoming") return;
@@ -1294,9 +1313,29 @@ export default function App() {
             <SidebarLink
               icon={<Compass className="h-4 w-4" />}
               label="Explorar"
-              active={page === "explore" && exploreType !== "documentales" && !exploreLanguage && !selectedDetail}
+              active={page === "explore" && exploreType === "all" && !exploreLanguage && !selectedDetail}
               onClick={() => {
                 setExploreType("all");
+                setExploreLanguage("");
+                navigate("explore");
+              }}
+            />
+            <SidebarLink
+              icon={<Film className="h-4 w-4" />}
+              label="Películas"
+              active={page === "explore" && exploreType === "movies" && !selectedDetail}
+              onClick={() => {
+                setExploreType("movies");
+                setExploreLanguage("");
+                navigate("explore");
+              }}
+            />
+            <SidebarLink
+              icon={<Tv className="h-4 w-4" />}
+              label="Series"
+              active={page === "explore" && exploreType === "series" && !selectedDetail}
+              onClick={() => {
+                setExploreType("series");
                 setExploreLanguage("");
                 navigate("explore");
               }}
@@ -2019,11 +2058,42 @@ export default function App() {
               ) : exploreItems.length === 0 ? (
                 <p className="text-xs text-slate-400">No se encontraron títulos con esos filtros.</p>
               ) : (
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-                  {exploreItems.map((item) => (
-                    <PosterCard key={`${item.type}-${item.id}`} item={item} onSelect={openMedia} />
-                  ))}
-                </div>
+                <>
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                    {exploreItems.map((item) => (
+                      <PosterCard key={`${item.type}-${item.id}`} item={item} onSelect={openMedia} />
+                    ))}
+                  </div>
+                  {exploreMeta && exploreMeta.last_page > 1 && (
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#111620] px-4 py-3 text-xs">
+                      <span className="text-slate-400 tabular-nums">
+                        Página <strong className="text-white">{exploreMeta.current_page}</strong> de{" "}
+                        <strong className="text-white">{exploreMeta.last_page}</strong> ·{" "}
+                        {exploreMeta.total} títulos
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          disabled={exploreMeta.current_page <= 1}
+                          onClick={() => setExplorePage((p) => Math.max(1, p - 1))}
+                          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                          Anterior
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!exploreMeta.has_more}
+                          onClick={() => setExplorePage((p) => p + 1)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-500 px-3 py-1.5 font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-40"
+                        >
+                          Siguiente
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           )}
