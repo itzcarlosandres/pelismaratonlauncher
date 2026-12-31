@@ -2064,7 +2064,7 @@ export default function App() {
                       <PosterCard key={`${item.type}-${item.id}`} item={item} onSelect={openMedia} />
                     ))}
                   </div>
-                  {exploreMeta && exploreMeta.last_page > 1 && (
+                  {exploreMeta && exploreMeta.total > 0 && (
                     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#111620] px-4 py-3 text-xs">
                       <span className="text-slate-400 tabular-nums">
                         Página <strong className="text-white">{exploreMeta.current_page}</strong> de{" "}
